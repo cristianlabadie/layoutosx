@@ -2,330 +2,588 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#eef0f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e0f12" media="(prefers-color-scheme: dark)">
 <title>LayoutOsx</title>
 <style>
   :root {
-    --bg: #f5f5f7; --card: #ffffff; --text: #1d1d1f; --muted: #6e6e73; --line: #d2d2d7;
-    --accent: #0a66d8; --accent-soft: #e5f0fd; --danger: #c4312a; --screen: #e8e8ed; --screen-main: #cfd9e6;
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+    --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
+
+    --bg: #eef0f5;
+    --blob-1: rgba(120, 150, 255, .28);
+    --blob-2: rgba(255, 160, 210, .22);
+    --blob-3: rgba(110, 220, 210, .20);
+    --glass: rgba(255, 255, 255, .68);
+    --glass-strong: rgba(255, 255, 255, .86);
+    --hairline: rgba(0, 0, 0, .08);
+    --hairline-strong: rgba(0, 0, 0, .14);
+    --text: #1d1d1f;
+    --text-2: #5f6168;
+    --text-3: #8e9097;
+    --fill: rgba(118, 118, 128, .12);
+    --fill-hover: rgba(118, 118, 128, .2);
+    --accent: #007aff;
+    --accent-hover: #0066d6;
+    --accent-soft: rgba(0, 122, 255, .12);
+    --green: #28c840;
+    --red: #ff3b30;
+    --stage: linear-gradient(180deg, rgba(240, 242, 248, .9), rgba(228, 231, 240, .9));
+    --bezel: #1c1c1f;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 10px 30px -8px rgba(20, 30, 60, .14);
+    --shadow-hover: 0 1px 2px rgba(0, 0, 0, .05), 0 18px 40px -10px rgba(20, 30, 60, .22);
+    --radius: 18px;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #161617; --card: #232325; --text: #f5f5f7; --muted: #a1a1a6; --line: #3a3a3c;
-      --accent: #4c9dff; --accent-soft: #1c2c42; --danger: #ff6961; --screen: #333336; --screen-main: #2d3b4e;
+      --bg: #0e0f12;
+      --blob-1: rgba(70, 100, 255, .22);
+      --blob-2: rgba(190, 70, 160, .16);
+      --blob-3: rgba(30, 170, 160, .14);
+      --glass: rgba(30, 31, 36, .62);
+      --glass-strong: rgba(38, 39, 45, .88);
+      --hairline: rgba(255, 255, 255, .08);
+      --hairline-strong: rgba(255, 255, 255, .16);
+      --text: #f5f5f7;
+      --text-2: #a8aab2;
+      --text-3: #7a7c84;
+      --fill: rgba(118, 118, 128, .24);
+      --fill-hover: rgba(118, 118, 128, .34);
+      --accent: #0a84ff;
+      --accent-hover: #409cff;
+      --accent-soft: rgba(10, 132, 255, .2);
+      --green: #32d74b;
+      --red: #ff453a;
+      --stage: linear-gradient(180deg, rgba(22, 23, 28, .9), rgba(16, 17, 21, .9));
+      --bezel: #050506;
+      --shadow: 0 1px 1px rgba(0, 0, 0, .3), 0 14px 34px -10px rgba(0, 0, 0, .6);
+      --shadow-hover: 0 1px 1px rgba(0, 0, 0, .3), 0 22px 44px -12px rgba(0, 0, 0, .75);
     }
   }
-  * { box-sizing: border-box; }
-  body { margin: 0; font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
-  main { max-width: 960px; margin: 0 auto; padding: 24px 16px 48px; }
-  header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
-  h1 { font-size: 24px; margin: 0; }
-  .sub { color: var(--muted); margin: 4px 0 0; }
-  form.save { display: flex; gap: 8px; flex: 1 1 300px; max-width: 420px; }
-  form.save input { flex: 1; width: 0; }
-  input { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--text); min-width: 0; }
-  button { font: inherit; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer; }
-  button:hover { border-color: var(--muted); }
-  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-  button.danger { color: var(--danger); }
-  button:disabled { opacity: .5; cursor: default; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
-  .card.current { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
-  .title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .name { font-weight: 600; font-size: 17px; }
-  .badge { font-size: 12px; color: var(--accent); background: var(--accent-soft); padding: 2px 8px; border-radius: 99px; }
-  svg { width: 100%; height: 150px; display: block; }
-  svg rect { fill: var(--screen); stroke: var(--muted); stroke-width: 1.5; }
-  svg rect.main { fill: var(--screen-main); }
-  svg text { fill: var(--text); font-weight: 500; }
-  svg text.small { fill: var(--muted); font-weight: 400; }
-  button { white-space: nowrap; }
-  .actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-  .actions button { padding: 8px 6px; }
-  .actions button.primary { grid-column: 1 / -1; }
-  svg line.guide { stroke: var(--accent); stroke-dasharray: 6 5; }
-  svg rect.moving { stroke: var(--accent); }
-  .adjust { border-top: 1px solid var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
-  .adjust .info { color: var(--muted); font-size: 13px; margin: 0; }
-  .adjust .info strong { color: var(--text); font-weight: 600; }
-  .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-  .row button { padding: 6px 10px; }
-  .row .arrow { min-width: 44px; font-size: 16px; }
-  .row select { font: inherit; padding: 6px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--text); }
-  .row .grow { flex: 1; }
-  .empty { color: var(--muted); background: var(--card); border: 1px dashed var(--line); border-radius: 14px; padding: 24px; text-align: center; }
-  #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 10px 14px; border-radius: 10px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90vw; }
-  #toast.show { opacity: 1; }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { background: var(--bg); }
+  body {
+    margin: 0; min-height: 100vh; font: 14px/1.45 var(--font); color: var(--text);
+    -webkit-font-smoothing: antialiased; letter-spacing: -.005em;
+    background:
+      radial-gradient(900px 600px at 8% -10%, var(--blob-1), transparent 60%),
+      radial-gradient(800px 600px at 100% 0%, var(--blob-2), transparent 60%),
+      radial-gradient(900px 700px at 50% 110%, var(--blob-3), transparent 60%),
+      var(--bg);
+    background-attachment: fixed;
+  }
+  button, input, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--accent-soft); outline-offset: 2px; border-radius: 10px; }
+
+  /* ---------- Barra superior ---------- */
+  .toolbar {
+    position: sticky; top: 0; z-index: 10;
+    background: color-mix(in srgb, var(--bg) 55%, transparent);
+    -webkit-backdrop-filter: saturate(180%) blur(22px); backdrop-filter: saturate(180%) blur(22px);
+    border-bottom: 1px solid var(--hairline);
+    padding: max(14px, env(safe-area-inset-top)) 20px 14px;
+  }
+  .toolbar-inner { max-width: 1040px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; }
+  .brand { display: flex; align-items: center; gap: 12px; flex: 1 1 240px; min-width: 0; }
+  .app-icon {
+    width: 40px; height: 40px; border-radius: 11px; flex: none; display: grid; place-items: center;
+    background: linear-gradient(145deg, #5e9bff, #3a5bf0 55%, #7c4dff);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 4px 12px -2px rgba(60, 90, 240, .5);
+  }
+  .app-icon svg { width: 24px; height: 24px; }
+  h1 { font: 600 19px/1.2 var(--font-display); letter-spacing: -.02em; margin: 0; }
+  .status { margin: 2px 0 0; color: var(--text-2); font-size: 13px; display: flex; align-items: center; gap: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .status strong { color: var(--text); font-weight: 600; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 22%, transparent); flex: none; }
+
+  form.save {
+    display: flex; align-items: center; gap: 4px; flex: 1 1 320px; max-width: 420px;
+    background: var(--glass-strong); border: 1px solid var(--hairline); border-radius: 12px; padding: 4px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .04);
+    transition: border-color .2s, box-shadow .2s;
+  }
+  form.save:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+  form.save input { flex: 1; width: 0; border: 0; background: transparent; padding: 7px 10px; outline: none; }
+  form.save input::placeholder { color: var(--text-3); }
+
+  /* ---------- Botones ---------- */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    border: 0; border-radius: 9px; padding: 8px 14px; cursor: pointer; white-space: nowrap;
+    font-weight: 500; background: var(--fill); color: var(--text);
+    transition: background .15s, transform .12s, opacity .15s, box-shadow .15s;
+  }
+  .btn:hover { background: var(--fill-hover); }
+  .btn:active { transform: scale(.97); }
+  .btn:disabled { opacity: .45; cursor: default; transform: none; }
+  .btn svg { width: 16px; height: 16px; flex: none; }
+  .btn.primary {
+    background: var(--accent); color: #fff;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 1px 2px rgba(0, 0, 0, .12);
+  }
+  .btn.primary:hover { background: var(--accent-hover); }
+  .btn.primary svg { width: 13px; height: 13px; }
+  .btn.danger { color: var(--red); }
+  .btn.danger:hover { background: color-mix(in srgb, var(--red) 14%, transparent); }
+  .btn.ghost { background: transparent; color: var(--text-2); }
+  .btn.ghost:hover { background: var(--fill); color: var(--text); }
+  .btn.icon { padding: 8px; }
+
+  /* ---------- Tarjetas ---------- */
+  main { max-width: 1040px; margin: 0 auto; padding: 24px 20px max(48px, env(safe-area-inset-bottom)); }
+  .section-title { display: flex; align-items: baseline; justify-content: space-between; margin: 4px 2px 14px; }
+  .section-title h2 { font: 600 12px var(--font); color: var(--text-2); text-transform: uppercase; letter-spacing: .07em; margin: 0; }
+  .section-title span { color: var(--text-3); font-size: 13px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; align-items: start; }
+
+  .card {
+    position: relative; display: flex; flex-direction: column;
+    background: var(--glass); border: 1px solid var(--hairline); border-radius: var(--radius);
+    -webkit-backdrop-filter: saturate(180%) blur(24px); backdrop-filter: saturate(180%) blur(24px);
+    box-shadow: var(--shadow); overflow: hidden;
+    transition: transform .25s cubic-bezier(.2, .8, .2, 1), box-shadow .25s, border-color .25s;
+    animation: rise .45s cubic-bezier(.2, .8, .2, 1) both;
+  }
+  .card:hover { transform: translateY(-2px); box-shadow: var(--shadow-hover); }
+  .card.current { border-color: color-mix(in srgb, var(--accent) 55%, transparent); box-shadow: var(--shadow), 0 0 0 3px var(--accent-soft); }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px) scale(.99); } }
+
+  .stage { position: relative; background: var(--stage); border-bottom: 1px solid var(--hairline); padding: 20px 16px; }
+  .stage svg { width: 100%; height: 168px; display: block; overflow: visible; }
+  .stage .screen-label { fill: #fff; font-family: var(--font); font-weight: 600; letter-spacing: -.01em; }
+  .stage .screen-sub { fill: rgba(255, 255, 255, .8); font-family: var(--font); font-weight: 500; font-variant-numeric: tabular-nums; }
+  .stage line.guide { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 5 5; }
+  .stage .moving-ring { fill: none; stroke: var(--accent); stroke-width: 2.5; }
+
+  .body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 14px; }
+  .meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .meta h3 { font: 600 17px/1.25 var(--font-display); letter-spacing: -.015em; margin: 0; overflow-wrap: anywhere; }
+  .meta p { margin: 2px 0 0; color: var(--text-2); font-size: 12.5px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 7px; flex: none;
+    font-size: 12px; font-weight: 600; color: var(--green);
+    background: color-mix(in srgb, var(--green) 13%, transparent);
+    padding: 4px 10px 4px 9px; border-radius: 99px;
+  }
+  .pill .dot { box-shadow: none; }
+  .row-actions { display: flex; align-items: center; gap: 6px; }
+  .row-actions .btn.primary { flex: 1; }
+  .row-actions .tools { display: flex; gap: 2px; }
+
+  /* ---------- Ajuste fino ---------- */
+  .adjust { display: flex; flex-direction: column; gap: 12px; animation: rise .3s cubic-bezier(.2, .8, .2, 1) both; }
+  .readout { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--fill); }
+  .readout .label { color: var(--text-2); font-size: 12.5px; }
+  .readout .value { font: 600 15px var(--font-display); font-variant-numeric: tabular-nums; }
+  .readout .value.ok { color: var(--green); }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+  .segmented { display: inline-flex; padding: 2px; border-radius: 10px; background: var(--fill); gap: 2px; }
+  .segmented button {
+    border: 0; background: transparent; padding: 6px 11px; border-radius: 8px; cursor: pointer; font-weight: 500; font-size: 13px;
+    color: var(--text-2); transition: background .15s, color .15s, box-shadow .15s;
+  }
+  .segmented button:hover { color: var(--text); }
+  .segmented button[aria-pressed="true"] { background: var(--glass-strong); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px var(--hairline); }
+  .controls > .segmented:only-child { flex: 1; }
+  .controls > .segmented:only-child button { flex: 1; }
+  .nudge { display: inline-flex; gap: 6px; }
+  .nudge .btn { width: 44px; height: 34px; padding: 0; font-size: 16px; }
+  .adjust select { border: 1px solid var(--hairline); background: var(--glass-strong); border-radius: 9px; padding: 6px 8px; }
+  .adjust .footer { display: flex; gap: 8px; }
+  .adjust .footer .primary { flex: 1; }
+
+  /* ---------- Estados ---------- */
+  .empty {
+    grid-column: 1 / -1; text-align: center; padding: 48px 24px; border-radius: var(--radius);
+    background: var(--glass); border: 1px dashed var(--hairline-strong); color: var(--text-2);
+  }
+  .empty strong { display: block; color: var(--text); font: 600 16px var(--font-display); margin-bottom: 4px; }
+  .skeleton { height: 330px; border-radius: var(--radius); background: var(--glass); border: 1px solid var(--hairline); position: relative; overflow: hidden; }
+  .skeleton::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--text) 6%, transparent), transparent); animation: shimmer 1.3s infinite; }
+  @keyframes shimmer { to { transform: translateX(100%); } }
+
+  #toast {
+    position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); z-index: 20;
+    display: flex; align-items: center; gap: 8px; max-width: min(92vw, 460px);
+    padding: 10px 16px 10px 12px; border-radius: 14px; font-weight: 500;
+    background: var(--glass-strong); border: 1px solid var(--hairline); box-shadow: var(--shadow-hover);
+    -webkit-backdrop-filter: saturate(180%) blur(24px); backdrop-filter: saturate(180%) blur(24px);
+    opacity: 0; transform: translate(-50%, 12px) scale(.98); pointer-events: none;
+    transition: opacity .2s, transform .25s cubic-bezier(.2, .8, .2, 1);
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  #toast .t-icon { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: var(--green); flex: none; }
+  #toast.error .t-icon { background: var(--red); }
+  #toast .t-icon svg { width: 12px; height: 12px; }
+
+  @media (max-width: 520px) {
+    .toolbar { padding-left: 16px; padding-right: 16px; }
+    main { padding: 18px 14px 40px; }
+    .grid { grid-template-columns: 1fr; gap: 14px; }
+    form.save { max-width: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
 </style>
 </head>
 <body>
-<main>
-  <header>
-    <div>
-      <h1>Perfiles de pantallas</h1>
-      <p class="sub">Acomoda las pantallas en Ajustes del Sistema y guárdalas aquí con un nombre.</p>
+<header class="toolbar">
+  <div class="toolbar-inner">
+    <div class="brand">
+      <div class="app-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+          <rect x="3" y="3.5" width="18" height="11" rx="2"/><rect x="7.5" y="16.5" width="9" height="5" rx="1.2" fill="rgba(255,255,255,.35)"/>
+        </svg>
+      </div>
+      <div style="min-width:0">
+        <h1>Pantallas</h1>
+        <p class="status" id="status">Cargando…</p>
+      </div>
     </div>
     <form class="save" id="save">
-      <input id="newName" placeholder="nombre del perfil" pattern="[A-Za-z0-9_\-]+" required aria-label="Nombre del perfil nuevo">
-      <button class="primary" type="submit">Guardar actual</button>
+      <input id="newName" placeholder="Nombre para la disposición actual" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Nombre del perfil nuevo">
+      <button class="btn primary" type="submit">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>
+        Guardar
+      </button>
     </form>
-  </header>
-  <section class="grid" id="list" aria-live="polite"></section>
+  </div>
+</header>
+
+<main>
+  <div class="section-title"><h2>Perfiles</h2><span id="count"></span></div>
+  <section class="grid" id="list" aria-live="polite">
+    <div class="skeleton"></div><div class="skeleton"></div>
+  </section>
 </main>
-<div id="toast" role="status"></div>
+<div id="toast" role="status"><span class="t-icon"></span><span class="t-text"></span></div>
 
 <script>
   const token = new URLSearchParams(location.search).get("token") || "";
   const list = document.getElementById("list");
+  const statusEl = document.getElementById("status");
+  const countEl = document.getElementById("count");
   const toastEl = document.getElementById("toast");
   const NAME_RE = /^[A-Za-z0-9_-]+$/;
+  const NS = "http://www.w3.org/2000/svg";
 
-  function toast(msg) {
-    toastEl.textContent = msg;
+  const ICONS = {
+    ok: '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.2l2.3 2.3 4.7-5"/></svg>',
+    err: '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 3v3.5M6 8.8v.01"/></svg>',
+    adjust: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.5v13M1.5 8h13M8 1.5L6.3 3.2M8 1.5l1.7 1.7M8 14.5l-1.7-1.7M8 14.5l1.7-1.7M1.5 8l1.7-1.7M1.5 8l1.7 1.7M14.5 8l-1.7-1.7M14.5 8l-1.7 1.7"/></svg>',
+    update: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3"/></svg>',
+    rename: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 2.5l3 3L6 13H3v-3z"/></svg>',
+    trash: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5h11M6 4.5V3h4v1.5M4 4.5l.7 9h6.6l.7-9"/></svg>',
+    play: '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M5 3.2v9.6c0 .5.5.8.9.5l7.4-4.8a.6.6 0 0 0 0-1L5.9 2.7c-.4-.3-.9 0-.9.5z"/></svg>',
+  };
+
+  function toast(msg, ok = true) {
+    toastEl.querySelector(".t-text").textContent = msg;
+    toastEl.querySelector(".t-icon").innerHTML = ok ? ICONS.ok : ICONS.err;
+    toastEl.classList.toggle("error", !ok);
     toastEl.classList.add("show");
     clearTimeout(toast.t);
-    toast.t = setTimeout(() => toastEl.classList.remove("show"), 2500);
+    toast.t = setTimeout(() => toastEl.classList.remove("show"), 2600);
   }
 
   function url(path) { return path + "?token=" + encodeURIComponent(token); }
 
   async function call(action, ...names) {
-    const res = await fetch(url("/api/" + action + "/" + names.join("/")), { method: "POST" });
-    const data = await res.json().catch(() => ({ ok: false, message: "respuesta inválida" }));
-    toast(data.message || (data.ok ? "Listo" : "Error"));
+    const res = await fetch(url("/api/" + action + "/" + names.join("/")), { method: "POST" }).catch(() => null);
+    const data = res ? await res.json().catch(() => ({ ok: false, message: "Respuesta inválida" })) : { ok: false, message: "No pude conectar con el Mac" };
+    toast(data.message || (data.ok ? "Listo" : "Error"), !!data.ok);
     await load();
     return data.ok;
   }
 
   const asArray = (v) => Array.isArray(v) ? v : [];
+  const isBuiltIn = (s) => /built-?in|integrad|retina display|color lcd/i.test(s.name || "");
+  const shortName = (s) => isBuiltIn(s) ? "MacBook" : (s.name || "Pantalla");
+  let seq = 0;
 
+  function svgEl(tag, attrs, parent) {
+    const el = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    if (parent) parent.appendChild(el);
+    return el;
+  }
+
+  // Dibuja las pantallas como dispositivos: marco, "fondo de pantalla", barra de menú en la principal
+  // y notch en la MacBook. Las coordenadas son las mismas de displayplacer (puntos).
   function drawScreens(screens, opts = {}) {
-    const NS = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("role", "img");
     const on = screens.filter((s) => s.enabled !== false && s.width && s.height);
     if (!on.length) return svg;
     const minX = Math.min(...on.map((s) => s.x)), minY = Math.min(...on.map((s) => s.y));
     const maxX = Math.max(...on.map((s) => s.x + s.width)), maxY = Math.max(...on.map((s) => s.y + s.height));
-    const pad = 40;
+    const pad = Math.max(maxX - minX, maxY - minY) * 0.03;
     svg.setAttribute("viewBox", `${minX - pad} ${minY - pad} ${maxX - minX + pad * 2} ${maxY - minY + pad * 2}`);
     svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+    svg.setAttribute("aria-label", on.map(shortName).join(" y "));
+
+    const defs = svgEl("defs", {}, svg);
+    const shadowId = "sh" + (++seq);
+    const f = svgEl("filter", { id: shadowId, x: "-20%", y: "-20%", width: "140%", height: "150%" }, defs);
+    svgEl("feDropShadow", { dx: 0, dy: (maxY - minY) * 0.012, stdDeviation: (maxY - minY) * 0.018, "flood-color": "#000", "flood-opacity": 0.28 }, f);
+
     for (const s of on) {
-      const r = document.createElementNS(NS, "rect");
-      r.setAttribute("x", s.x); r.setAttribute("y", s.y);
-      r.dataset.id = s.id;
-      r.setAttribute("width", s.width); r.setAttribute("height", s.height);
-      r.setAttribute("rx", Math.min(s.width, s.height) * 0.04);
-      r.setAttribute("vector-effect", "non-scaling-stroke");
-      if (s.x === 0 && s.y === 0) r.classList.add("main");
-      svg.appendChild(r);
-      // El texto se ajusta al tamaño de cada pantalla para que siempre quepa.
+      const main = s.x === 0 && s.y === 0;
+      const builtIn = isBuiltIn(s);
+      const gid = "g" + (++seq);
+      const g = svgEl("linearGradient", { id: gid, x1: 0, y1: 0, x2: 1, y2: 1 }, defs);
+      const stops = main ? ["#5b8cff", "#6a5cff", "#b25cff"] : builtIn ? ["#2fb7c9", "#3c7bff", "#5a55e8"] : ["#ff8a65", "#ff5e8a", "#8a5cff"];
+      stops.forEach((c, i) => svgEl("stop", { offset: i / (stops.length - 1), "stop-color": c }, g));
+
+      const gap = Math.min(s.width, s.height) * 0.012;          // pequeña separación entre pantallas
+      const x = s.x + gap, y = s.y + gap, w = s.width - gap * 2, h = s.height - gap * 2;
+      const bezel = Math.min(w, h) * (builtIn ? 0.045 : 0.03);
+      const r = Math.min(w, h) * 0.05;
+      const ir = Math.max(r - bezel, 0);
+      const group = svgEl("g", { filter: `url(#${shadowId})` }, svg);
+      svgEl("rect", { x, y, width: w, height: h, rx: r, fill: "var(--bezel)" }, group);
+      svgEl("rect", { x: x + bezel, y: y + bezel, width: w - bezel * 2, height: h - bezel * 2, rx: ir, fill: `url(#${gid})` }, group);
+      svgEl("rect", { x: x + bezel, y: y + bezel, width: w - bezel * 2, height: (h - bezel * 2) * 0.5, rx: ir, fill: "#fff", opacity: 0.07 }, group);
+      if (main) { // barra de menú: así se reconoce la pantalla principal, como en Ajustes del Sistema
+        svgEl("rect", { x: x + bezel, y: y + bezel, width: w - bezel * 2, height: Math.max(h * 0.045, 1), fill: "#fff", opacity: 0.38 }, group);
+      }
+      if (builtIn) {
+        const nw = w * 0.13, nh = Math.max(h * 0.035, bezel * 1.1);
+        svgEl("rect", { x: x + w / 2 - nw / 2, y: y + bezel * 0.6, width: nw, height: nh, rx: nh * 0.45, fill: "var(--bezel)" }, group);
+      }
+      if (opts.movingId === s.id) {
+        svgEl("rect", { x: x - gap * 1.5, y: y - gap * 1.5, width: w + gap * 3, height: h + gap * 3, rx: r + gap, class: "moving-ring", "vector-effect": "non-scaling-stroke" }, svg);
+      }
+
+      const title = shortName(s);
       const detail = `${s.width}×${s.height}${s.hz ? " · " + s.hz + " Hz" : ""}`;
-      const size = Math.min(s.height * 0.14, (s.width * 0.9) / (Math.max(s.name.length, detail.length) * 0.58));
-      const label = (text, dy, fs, cls) => {
-        const t = document.createElementNS(NS, "text");
-        t.setAttribute("x", s.x + s.width / 2);
-        t.setAttribute("y", s.y + s.height / 2 + dy);
-        t.setAttribute("text-anchor", "middle");
-        t.setAttribute("font-size", fs);
-        if (cls) t.classList.add(cls);
-        t.textContent = text;
-        svg.appendChild(t);
-      };
-      label(s.name, -size * 0.15, size);
-      label(detail, size * 1.05, size * 0.8, "small");
+      const size = Math.min(h * 0.13, (w * 0.8) / (Math.max(title.length, detail.length) * 0.56));
+      const cx = x + w / 2, cy = y + h / 2 + (main ? h * 0.02 : 0);
+      svgEl("text", { x: cx, y: cy - size * 0.1, "text-anchor": "middle", "font-size": size, class: "screen-label" }, svg).textContent = title;
+      svgEl("text", { x: cx, y: cy + size * 1.05, "text-anchor": "middle", "font-size": size * 0.72, class: "screen-sub" }, svg).textContent = detail;
     }
+
     if (opts.guide) {
-      // Línea punteada en el centro de la pantalla principal, en el eje que se está ajustando.
-      const m = opts.guide.main, l = document.createElementNS(NS, "line");
+      const m = opts.guide.main;
       const vertical = opts.guide.axis === "x";
       const c = vertical ? m.x + m.width / 2 : m.y + m.height / 2;
-      l.setAttribute("x1", vertical ? c : minX - pad / 2); l.setAttribute("x2", vertical ? c : maxX + pad / 2);
-      l.setAttribute("y1", vertical ? minY - pad / 2 : c); l.setAttribute("y2", vertical ? maxY + pad / 2 : c);
-      l.setAttribute("vector-effect", "non-scaling-stroke");
-      l.classList.add("guide");
-      svg.appendChild(l);
-    }
-    if (opts.movingId) {
-      for (const r of svg.querySelectorAll("rect")) if (r.dataset.id === opts.movingId) r.classList.add("moving");
+      svgEl("line", {
+        x1: vertical ? c : minX - pad, x2: vertical ? c : maxX + pad,
+        y1: vertical ? minY - pad : c, y2: vertical ? maxY + pad : c,
+        class: "guide", "vector-effect": "non-scaling-stroke",
+      }, svg);
     }
     return svg;
   }
 
   // ---- Ajuste fino -------------------------------------------------------
-  let editing = null; // nombre del perfil que se está ajustando (pausa la recarga automática)
+  let editing = null; // perfil que se está ajustando (pausa la recarga automática)
 
-  function mainScreen(screens) {
-    return screens.find((s) => s.x === 0 && s.y === 0) || screens[0];
-  }
-
+  const mainScreen = (screens) => screens.find((s) => s.x === 0 && s.y === 0) || screens[0];
   // "x" si la pantalla está arriba/abajo de la principal (se mueve a los lados), "y" si está al lado.
-  function axisFor(s, m) {
-    const stacked = s.y >= m.y + m.height || s.y + s.height <= m.y;
-    return stacked ? "x" : "y";
+  const axisFor = (s, m) => (s.y >= m.y + m.height || s.y + s.height <= m.y) ? "x" : "y";
+
+  function button(html, cls, onClick, label) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "btn " + cls; b.innerHTML = html;
+    if (label) { b.setAttribute("aria-label", label); b.title = label; }
+    if (onClick) b.onclick = onClick;
+    return b;
   }
 
-  function adjustPanel(p, svgHolder) {
+  function segmented(label, items) {
+    const wrap = document.createElement("div");
+    wrap.className = "segmented"; wrap.setAttribute("role", "group"); wrap.setAttribute("aria-label", label);
+    for (const [text, pressed, fn] of items) {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = text; b.setAttribute("aria-pressed", String(pressed)); b.onclick = fn;
+      wrap.appendChild(b);
+    }
+    return wrap;
+  }
+
+  function adjustPanel(p, stage) {
     const screens = asArray(p.screens).map((s) => ({ ...s }));
     const m = mainScreen(screens);
     const movable = screens.filter((s) => s !== m);
     const box = document.createElement("div");
     box.className = "adjust";
     if (!movable.length) {
-      box.innerHTML = '<p class="info">Este perfil tiene una sola pantalla: no hay nada que ajustar.</p>';
+      box.innerHTML = '<div class="readout"><span class="label">Este perfil tiene una sola pantalla: no hay nada que ajustar.</span></div>';
+      box.appendChild(button("Cerrar", "", () => { editing = null; load(); }));
       return box;
     }
     let target = movable[0];
-    const original = new Map(screens.map((s) => [s.id, { x: s.x, y: s.y }]));
     let step = 10;
+    const original = new Map(screens.map((s) => [s.id, { x: s.x, y: s.y }]));
 
-    const info = document.createElement("p");
-    info.className = "info";
-
-    const redraw = () => {
-      const axis = axisFor(target, m);
-      const centered = axis === "x"
-        ? Math.round(m.x + (m.width - target.width) / 2)
-        : Math.round(m.y + (m.height - target.height) / 2);
-      const off = (axis === "x" ? target.x : target.y) - centered;
-      const dir = axis === "x" ? (off > 0 ? "a la derecha" : "a la izquierda") : (off > 0 ? "más abajo" : "más arriba");
-      info.innerHTML = off === 0
-        ? "<strong>Centrada</strong> respecto a la pantalla principal."
-        : `<strong>${Math.abs(off)} pt ${dir}</strong> del centro.`;
-      const changed = screens.some((s) => original.get(s.id).x !== s.x || original.get(s.id).y !== s.y);
-      saveBtn.disabled = !changed;
-      svgHolder.replaceChildren(drawScreens(screens, { guide: { main: m, axis }, movingId: target.id }));
-      arrows.replaceChildren(...(axis === "x"
-        ? [arrowBtn("◀", "Mover a la izquierda", -1, 0), arrowBtn("▶", "Mover a la derecha", 1, 0)]
-        : [arrowBtn("▲", "Mover hacia arriba", 0, -1), arrowBtn("▼", "Mover hacia abajo", 0, 1)]));
-      alignBtns.replaceChildren(...(axis === "x"
-        ? [smallBtn("Izquierda", () => { target.x = m.x; }), smallBtn("Centrar", () => { target.x = centered; }), smallBtn("Derecha", () => { target.x = m.x + m.width - target.width; })]
-        : [smallBtn("Arriba", () => { target.y = m.y; }), smallBtn("Centrar", () => { target.y = centered; }), smallBtn("Abajo", () => { target.y = m.y + m.height - target.height; })]));
-    };
-
-    const smallBtn = (text, fn, cls = "") => {
-      const b = document.createElement("button");
-      b.type = "button"; b.textContent = text; b.className = cls;
-      b.onclick = () => { fn(); redraw(); };
-      return b;
-    };
-    const arrowBtn = (text, label, dx, dy) => {
-      const b = smallBtn(text, () => { target.x += dx * step; target.y += dy * step; }, "arrow");
-      b.setAttribute("aria-label", label);
-      return b;
-    };
-
-    // Fila 1: qué pantalla mover (solo si hay más de una) y alineaciones rápidas.
-    const row1 = document.createElement("div"); row1.className = "row";
+    const readout = document.createElement("div"); readout.className = "readout";
+    const controls = document.createElement("div"); controls.className = "controls";
+    const controls2 = document.createElement("div"); controls2.className = "controls";
+    const saveBtn = button("Guardar y aplicar", "primary");
+    const cancel = button("Cancelar", "", () => { editing = null; load(); });
+    let picker = null;
     if (movable.length > 1) {
-      const sel = document.createElement("select");
-      sel.setAttribute("aria-label", "Pantalla a mover");
-      movable.forEach((s, i) => sel.add(new Option(s.name, i)));
-      sel.onchange = () => { target = movable[sel.value]; redraw(); };
-      row1.appendChild(sel);
+      picker = document.createElement("select");
+      picker.setAttribute("aria-label", "Pantalla a mover");
+      movable.forEach((s, i) => picker.add(new Option(shortName(s), i)));
+      picker.onchange = () => { target = movable[picker.value]; redraw(); };
     }
-    const alignBtns = document.createElement("div"); alignBtns.className = "row";
-    row1.appendChild(alignBtns);
 
-    // Fila 2: flechas y tamaño del paso.
-    const row2 = document.createElement("div"); row2.className = "row";
-    const arrows = document.createElement("div"); arrows.className = "row";
-    const stepSel = document.createElement("select");
-    stepSel.setAttribute("aria-label", "Tamaño del paso");
-    [1, 10, 50].forEach((v) => stepSel.add(new Option(v + " pt", v, v === step, v === step)));
-    stepSel.onchange = () => { step = Number(stepSel.value); };
-    row2.append(arrows, stepSel);
+    function redraw() {
+      const axis = axisFor(target, m);
+      const centered = axis === "x" ? Math.round(m.x + (m.width - target.width) / 2) : Math.round(m.y + (m.height - target.height) / 2);
+      const start = axis === "x" ? m.x : m.y;
+      const end = axis === "x" ? m.x + m.width - target.width : m.y + m.height - target.height;
+      const pos = axis === "x" ? target.x : target.y;
+      const off = pos - centered;
+      const arrow = axis === "x" ? (off > 0 ? "→" : "←") : (off > 0 ? "↓" : "↑");
+      readout.innerHTML = `<span class="label">${shortName(target)} respecto al centro</span>` +
+        (off === 0 ? '<span class="value ok">Centrada</span>' : `<span class="value">${Math.abs(off)} pt ${arrow}</span>`);
 
-    // Fila 3: guardar o cancelar.
-    const row3 = document.createElement("div"); row3.className = "row";
-    const saveBtn = document.createElement("button");
-    saveBtn.className = "primary grow"; saveBtn.textContent = "Guardar y aplicar";
+      const set = (v) => () => { if (axis === "x") target.x = v; else target.y = v; redraw(); };
+      const labels = axis === "x" ? ["Izquierda", "Centro", "Derecha"] : ["Arriba", "Centro", "Abajo"];
+      const align = segmented("Alinear", [[labels[0], pos === start, set(start)], [labels[1], off === 0, set(centered)], [labels[2], pos === end, set(end)]]);
+      controls.replaceChildren(...(picker ? [picker, align] : [align]));
+
+      const mv = (dx, dy) => () => { target.x += dx * step; target.y += dy * step; redraw(); };
+      const nudge = document.createElement("div"); nudge.className = "nudge";
+      nudge.append(...(axis === "x"
+        ? [button("←", "", mv(-1, 0), "Mover a la izquierda"), button("→", "", mv(1, 0), "Mover a la derecha")]
+        : [button("↑", "", mv(0, -1), "Mover hacia arriba"), button("↓", "", mv(0, 1), "Mover hacia abajo")]));
+      const steps = segmented("Tamaño del paso", [1, 10, 50].map((v) => [v + " pt", v === step, () => { step = v; redraw(); }]));
+      controls2.replaceChildren(nudge, steps);
+
+      saveBtn.disabled = !screens.some((s) => original.get(s.id).x !== s.x || original.get(s.id).y !== s.y);
+      stage.replaceChildren(drawScreens(screens, { guide: { main: m, axis }, movingId: target.id }));
+    }
+
     saveBtn.onclick = async () => {
       saveBtn.disabled = true;
       for (const s of screens) {
         const o = original.get(s.id);
         if (o.x === s.x && o.y === s.y) continue;
-        const ok = await fetch(url(`/api/origin/${p.name}/${encodeURIComponent(s.id)}/${s.x}/${s.y}`), { method: "POST" })
-          .then((r) => r.json()).catch(() => ({ ok: false, message: "No pude conectar con el Mac" }));
-        toast(ok.message || "Error");
-        if (!ok.ok) { saveBtn.disabled = false; return; }
+        const r = await fetch(url(`/api/origin/${p.name}/${encodeURIComponent(s.id)}/${s.x}/${s.y}`), { method: "POST" })
+          .then((res) => res.json()).catch(() => ({ ok: false, message: "No pude conectar con el Mac" }));
+        toast(r.message || "Error", !!r.ok);
+        if (!r.ok) { saveBtn.disabled = false; return; }
       }
       editing = null;
       await load();
     };
-    const cancel = document.createElement("button");
-    cancel.textContent = "Cancelar";
-    cancel.onclick = () => { editing = null; load(); };
-    row3.append(saveBtn, cancel);
 
-    box.append(info, row1, row2, row3);
+    const footer = document.createElement("div"); footer.className = "footer";
+    footer.append(saveBtn, cancel);
+    box.append(readout, controls, controls2, footer);
     redraw();
     return box;
   }
 
-  function card(p, current) {
-    const el = document.createElement("article");
-    el.className = "card" + (p.name === current ? " current" : "");
-    const title = document.createElement("div");
-    title.className = "title";
-    const name = document.createElement("span");
-    name.className = "name";
-    name.textContent = p.name;
-    title.appendChild(name);
-    if (p.name === current) {
-      const b = document.createElement("span");
-      b.className = "badge"; b.textContent = "en uso";
-      title.appendChild(b);
-    }
-    el.appendChild(title);
-    const svgHolder = document.createElement("div");
-    svgHolder.appendChild(drawScreens(asArray(p.screens)));
-    el.appendChild(svgHolder);
+  // ---- Tarjetas ----------------------------------------------------------
+  function describe(screens) {
+    const on = screens.filter((s) => s.enabled !== false);
+    if (on.length < 2) return on.length ? "1 pantalla" : "Sin pantallas";
+    const m = mainScreen(on), other = on.find((s) => s !== m);
+    const below = other.y >= m.y + m.height, above = other.y + other.height <= m.y;
+    const where = below ? "debajo" : above ? "arriba" : other.x < m.x ? "a la izquierda" : "a la derecha";
+    return `${shortName(other)} ${where} · ${on.length} pantallas`;
+  }
 
+  function card(p, current, index) {
+    const screens = asArray(p.screens);
+    const isCurrent = p.name === current;
+    const el = document.createElement("article");
+    el.className = "card" + (isCurrent ? " current" : "");
+    el.style.animationDelay = (index * 60) + "ms";
+
+    const stage = document.createElement("div");
+    stage.className = "stage";
+    stage.appendChild(drawScreens(screens));
+    el.appendChild(stage);
+
+    const body = document.createElement("div");
+    body.className = "body";
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    const info = document.createElement("div");
+    const h = document.createElement("h3"); h.textContent = p.name;
+    const d = document.createElement("p"); d.textContent = describe(screens);
+    info.append(h, d);
+    meta.appendChild(info);
+    if (isCurrent) {
+      const pill = document.createElement("span");
+      pill.className = "pill"; pill.innerHTML = '<span class="dot"></span>En uso';
+      meta.appendChild(pill);
+    }
+    body.appendChild(meta);
+
+    const guard = (fn) => async (e) => { const b = e.currentTarget; b.disabled = true; try { await fn(); } finally { b.disabled = false; } };
     const actions = document.createElement("div");
-    actions.className = "actions";
-    const btn = (text, cls, fn, label) => {
-      const b = document.createElement("button");
-      b.textContent = text; b.className = cls;
-      b.setAttribute("aria-label", label + " " + p.name);
-      b.onclick = async () => { b.disabled = true; try { await fn(); } finally { b.disabled = false; } };
-      actions.appendChild(b);
-    };
-    btn("Aplicar", "primary", () => call("apply", p.name), "Aplicar");
-    btn("Ajustar posición", "", async () => {
-      editing = p.name;
-      await load();
-    }, "Ajustar la posición de las pantallas de");
-    btn("Actualizar", "", async () => {
-      if (confirm(`¿Reemplazar "${p.name}" con la disposición actual de las pantallas?`)) await call("save", p.name);
-    }, "Reemplazar con la disposición actual");
-    btn("Renombrar", "", async () => {
-      const to = (prompt("Nuevo nombre:", p.name) || "").trim();
-      if (!to || to === p.name) return;
-      if (!NAME_RE.test(to)) return toast("Usa letras, números, - o _");
-      await call("rename", p.name, to);
-    }, "Renombrar");
-    btn("Borrar", "danger", async () => {
-      if (confirm(`¿Borrar el perfil "${p.name}"?`)) await call("delete", p.name);
-    }, "Borrar");
-    el.appendChild(actions);
+    actions.className = "row-actions";
+    const apply = button(ICONS.play + (isCurrent ? "Volver a aplicar" : "Aplicar"), "primary", guard(() => call("apply", p.name)));
+    const tools = document.createElement("div"); tools.className = "tools";
+    tools.append(
+      button(ICONS.adjust, "ghost icon", () => { editing = p.name; load(); }, "Ajustar posición"),
+      button(ICONS.update, "ghost icon", guard(async () => {
+        if (confirm(`¿Reemplazar "${p.name}" con la disposición actual de las pantallas?`)) await call("save", p.name);
+      }), "Reemplazar con la disposición actual"),
+      button(ICONS.rename, "ghost icon", guard(async () => {
+        const to = (prompt("Nuevo nombre:", p.name) || "").trim();
+        if (!to || to === p.name) return;
+        if (!NAME_RE.test(to)) return toast("Usa letras, números, - o _", false);
+        await call("rename", p.name, to);
+      }), "Renombrar"),
+      button(ICONS.trash, "ghost icon danger", guard(async () => {
+        if (confirm(`¿Borrar el perfil "${p.name}"?`)) await call("delete", p.name);
+      }), "Borrar"),
+    );
+    actions.append(apply, tools);
+    body.appendChild(actions);
+
     if (editing === p.name) {
       actions.style.display = "none";
-      el.appendChild(adjustPanel(p, svgHolder));
+      body.appendChild(adjustPanel(p, stage));
     }
+    el.appendChild(body);
     return el;
   }
 
+  let firstLoad = true;
   async function load() {
     try {
       const res = await fetch(url("/api/profiles"), { cache: "no-store" });
-      if (res.status === 401) { list.innerHTML = '<p class="empty">Token inválido. Abre el panel desde el menú ▭.</p>'; return; }
+      if (res.status === 401) {
+        list.innerHTML = '<div class="empty"><strong>Token inválido</strong>Abre el panel desde el ícono de LayoutOsx en la barra de menú.</div>';
+        statusEl.textContent = "Sin acceso";
+        return;
+      }
       const data = await res.json();
       const profiles = asArray(data.profiles);
-      list.replaceChildren(...profiles.map((p) => card(p, data.current)));
-      if (!profiles.length) list.innerHTML = '<p class="empty">Todavía no hay perfiles. Acomoda tus pantallas y usa “Guardar actual”.</p>';
+      statusEl.replaceChildren();
+      if (data.current) {
+        const dot = document.createElement("span"); dot.className = "dot";
+        const strong = document.createElement("strong"); strong.textContent = data.current;
+        statusEl.append(dot, "Perfil activo: ", strong);
+      } else {
+        statusEl.textContent = "Ningún perfil activo";
+      }
+      countEl.textContent = profiles.length ? `${profiles.length} ${profiles.length === 1 ? "perfil" : "perfiles"}` : "";
+      list.replaceChildren(...profiles.map((p, i) => {
+        const c = card(p, data.current, i);
+        if (!firstLoad) c.style.animation = "none";
+        return c;
+      }));
+      firstLoad = false;
+      if (!profiles.length) {
+        list.innerHTML = '<div class="empty"><strong>Todavía no hay perfiles</strong>Acomoda tus pantallas en Ajustes del Sistema y guárdalas con un nombre arriba.</div>';
+      }
     } catch (e) {
-      list.innerHTML = '<p class="empty">No pude conectar con el Mac. ¿Hammerspoon está abierto?</p>';
+      list.innerHTML = '<div class="empty"><strong>No pude conectar con el Mac</strong>Revisa que Hammerspoon esté abierto y que estés en la misma red.</div>';
+      statusEl.textContent = "Sin conexión";
     }
   }
 
@@ -333,7 +591,7 @@
     e.preventDefault();
     const input = document.getElementById("newName");
     const name = input.value.trim();
-    if (!NAME_RE.test(name)) return toast("Usa letras, números, - o _");
+    if (!NAME_RE.test(name)) return toast("Usa letras, números, - o _", false);
     if (await call("save", name)) input.value = "";
   });
 
