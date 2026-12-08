@@ -12,7 +12,7 @@ Puedes guardar todos los perfiles que quieras: los nombres son libres.
 
 ```
  atajo de teclado ─┐
- menú (▭)  ────────┼─► Hammerspoon ─► layoutosx (CLI) ─► displayplacer ─► macOS
+  menú     ────────┼─► Hammerspoon ─► layoutosx (CLI) ─► displayplacer ─► macOS
  iPhone / Android ─┘    (HTTP :8765)
 ```
 
@@ -40,7 +40,7 @@ el módulo a `~/.hammerspoon/` y genera un token en `~/.config/layoutosx/token`.
 3. Arrastra la MacBook debajo del monitor.
 4. `layoutosx save mesa`
 
-También puedes usar **Guardar disposición actual…** desde el menú ▭.
+También puedes usar **Guardar disposición actual…** desde el ícono de LayoutOsx en la barra de menú.
 Desde ahí el cambio siempre queda exactamente igual.
 
 ## Uso
@@ -49,21 +49,31 @@ Desde ahí el cambio siempre queda exactamente igual.
 |---|---|
 | Alternar entre perfiles | `⌃⌥⌘L` o `layoutosx toggle` |
 | Perfil stand / mesa | `⌃⌥⌘1` / `⌃⌥⌘2` o `layoutosx apply mesa` |
-| Ver, agregar, renombrar o borrar perfiles | menú ▭ > **Abrir panel de perfiles…** |
+| Ver, agregar, renombrar o borrar perfiles | ícono de LayoutOsx en la barra de menú > **Abrir panel de perfiles…** |
 | Ver perfiles en la terminal | `layoutosx list` |
 
 Los atajos se cambian en `~/.hammerspoon/init.lua`. El orden de `toggle` es alfabético,
 o el que pongas en `~/.config/layoutosx/order` (un nombre por línea).
 
+## Ícono de la barra de menú
+
+El ícono es un dibujo en miniatura del perfil activo: ves de un vistazo si estás en "stand" (lado a lado)
+o "mesa" (una pantalla debajo de la otra). Se adapta al modo claro y oscuro, y la pantalla principal va rellena.
+Si además quieres ver el nombre del perfil al lado, en `~/.hammerspoon/init.lua` agrega:
+
+```lua
+menubar = { showName = true },
+```
+
 ## Panel de perfiles
 
-El menú ▭ > **Abrir panel de perfiles…** abre una página en tu navegador con un dibujo de cada perfil
+El ícono de LayoutOsx en la barra de menú > **Abrir panel de perfiles…** abre una página en tu navegador con un dibujo de cada perfil
 (qué pantalla va dónde). Desde ahí puedes:
 
 - **Guardar actual**: guarda cómo están las pantallas ahora con un nombre nuevo.
 - **Aplicar**, **Actualizar** (reemplaza el perfil con la disposición actual), **Renombrar** y **Borrar**.
 
-El mismo panel funciona desde el teléfono: menú ▭ > **Copiar URL del panel para el teléfono**.
+El mismo panel funciona desde el teléfono: ícono de LayoutOsx en la barra de menú > **Copiar URL del panel para el teléfono**.
 
 Los perfiles nuevos entran en el ciclo de `⌃⌥⌘L`. Si quieres un atajo propio para uno,
 agrégalo en `hotkeys` dentro de `~/.hammerspoon/init.lua`.
@@ -73,7 +83,7 @@ agrégalo en `hotkeys` dentro de `~/.hammerspoon/init.lua`.
 El Mac y el teléfono deben estar en la misma red Wi‑Fi. La primera vez macOS te preguntará si
 Hammerspoon puede aceptar conexiones entrantes: acepta.
 
-Usa el menú ▭ > **Copiar URL para el teléfono** para obtener algo como:
+Usa el ícono de LayoutOsx en la barra de menú > **Copiar URL de alternar para el teléfono** para obtener algo como:
 
 ```
 http://192.168.1.20:8765/toggle?token=TU_TOKEN

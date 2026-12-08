@@ -48,6 +48,6 @@ echo "  1. Abre Hammerspoon y dale permiso de Accesibilidad cuando lo pida."
 echo "  2. Acomoda tus pantallas en Ajustes del Sistema y corre: layoutosx save stand"
 echo "  3. Acomódalas en la otra posición y corre:               layoutosx save mesa"
 echo "  4. Recarga Hammerspoon (menú > Reload Config)."
-echo "  5. Para ver y editar perfiles: menú ▭ > Abrir panel de perfiles…"
+echo "  5. Para ver y editar perfiles: ícono de LayoutOsx en la barra de menú > Abrir panel de perfiles…"
 case ":$PATH:" in *":$BIN_DIR:"*) ;; *) echo "  Nota: agrega $BIN_DIR a tu PATH (ej. en ~/.zshrc) para usar 'layoutosx' en la terminal.";; esac
 echo "Token para el teléfono: $(cat "$CONFIG_DIR/token")"

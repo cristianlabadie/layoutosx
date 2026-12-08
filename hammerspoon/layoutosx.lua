@@ -50,7 +50,7 @@ local function run(args)
     else
       hs.alert.show("layoutosx: " .. trim(err ~= "" and err or out), 4)
     end
-    if M.menubar then M.menubar:setTitle(M.title()) end
+    M.refreshMenubar()
   end, args):start()
 end
 
@@ -95,7 +95,7 @@ local function runSync(...)
   local cmd = "'" .. M.cli .. "'"
   for _, a in ipairs({ ... }) do cmd = cmd .. " " .. a end
   local out, ok = hs.execute(cmd .. " 2>&1")
-  if M.menubar then M.menubar:setTitle(M.title()) end
+  M.refreshMenubar()
   return ok == true, trim(out)
 end
 
@@ -109,9 +109,59 @@ local function lanAddress()
   return details and details.IPv4 and details.IPv4.Addresses and details.IPv4.Addresses[1] or "IP-DEL-MAC"
 end
 
-function M.title()
+-- Ícono de la barra de menú: un dibujo en miniatura de la disposición del perfil activo.
+-- Es una imagen "template", así que macOS la pinta blanca o negra según el modo claro/oscuro.
+local ICON_W, ICON_H, ICON_PAD = 24, 18, 2
+
+local function defaultScreens()
+  -- Sin perfil activo: monitor grande con la MacBook debajo.
+  return { { x = 0, y = 0, width = 16, height = 9 }, { x = 4.5, y = 9.6, width = 7, height = 4.5 } }
+end
+
+function M.icon(name)
+  local screens = (name and name ~= "") and M.profileScreens(name) or {}
+  local visible = {}
+  for _, s in ipairs(screens) do
+    if s.enabled ~= false and s.width > 0 and s.height > 0 then table.insert(visible, s) end
+  end
+  if #visible == 0 then visible = defaultScreens() end
+
+  local minX, minY, maxX, maxY = math.huge, math.huge, -math.huge, -math.huge
+  for _, s in ipairs(visible) do
+    minX = math.min(minX, s.x); minY = math.min(minY, s.y)
+    maxX = math.max(maxX, s.x + s.width); maxY = math.max(maxY, s.y + s.height)
+  end
+  local scale = math.min((ICON_W - ICON_PAD * 2) / (maxX - minX), (ICON_H - ICON_PAD * 2) / (maxY - minY))
+  local offX = (ICON_W - (maxX - minX) * scale) / 2
+  local offY = (ICON_H - (maxY - minY) * scale) / 2
+  local gap = 0.6 -- separa un poco las pantallas que se tocan
+
+  local canvas = hs.canvas.new({ x = 0, y = 0, w = ICON_W, h = ICON_H })
+  for i, s in ipairs(visible) do
+    canvas[i] = {
+      type = "rectangle",
+      action = (s.x == 0 and s.y == 0) and "strokeAndFill" or "stroke",
+      strokeColor = { white = 0, alpha = 1 },
+      fillColor = { white = 0, alpha = 0.35 },
+      strokeWidth = 1.3,
+      roundedRectRadii = { xRadius = 1.5, yRadius = 1.5 },
+      frame = {
+        x = offX + (s.x - minX) * scale + gap, y = offY + (s.y - minY) * scale + gap,
+        w = math.max(s.width * scale - gap * 2, 2), h = math.max(s.height * scale - gap * 2, 2),
+      },
+    }
+  end
+  local img = canvas:imageFromCanvas()
+  canvas:delete()
+  return img
+end
+
+function M.refreshMenubar()
+  if not M.menubar then return end
   local cur = M.current()
-  return cur ~= "" and ("▭ " .. cur) or "▭"
+  M.menubar:setIcon(M.icon(cur), true)
+  M.menubar:setTitle((M.showName and cur ~= "") and cur or nil)
+  M.menubar:setTooltip(cur ~= "" and ("LayoutOsx: " .. cur) or "LayoutOsx")
 end
 
 local function buildMenu()
@@ -229,9 +279,13 @@ function M.start(opts)
   end
 
   if opts.menubar ~= false then
+    -- opts.menubar puede ser { showName = true } para mostrar también el nombre del perfil.
+    M.showName = type(opts.menubar) == "table" and opts.menubar.showName == true
     M.menubar = hs.menubar.new()
-    M.menubar:setTitle(M.title())
     M.menubar:setMenu(buildMenu)
+    M.refreshMenubar()
+    -- Si cambias las pantallas a mano o conectas otra, el ícono se vuelve a dibujar.
+    M.screenWatcher = hs.screen.watcher.new(function() hs.timer.doAfter(1, M.refreshMenubar) end):start()
   end
   return M
 end
