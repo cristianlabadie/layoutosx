@@ -23,11 +23,23 @@ if [ ! -s "$CONFIG_DIR/token" ]; then
   chmod 600 "$CONFIG_DIR/token"
 fi
 
-INIT="$HS_DIR/init.lua"
+# Hammerspoon puede usar otro archivo de configuración si el usuario lo cambió.
+INIT="$(defaults read org.hammerspoon.Hammerspoon MJConfigFile 2>/dev/null || true)"
+INIT="${INIT/#\~/$HOME}"
+[ -n "$INIT" ] || INIT="$HS_DIR/init.lua"
+mkdir -p "$(dirname "$INIT")"
+if [ "$(dirname "$INIT")" != "$HS_DIR" ]; then
+  install -m 644 hammerspoon/layoutosx.lua "$(dirname "$INIT")/layoutosx.lua"
+fi
 touch "$INIT"
 if ! grep -q 'require("layoutosx")' "$INIT"; then
   cat hammerspoon/init.example.lua >> "$INIT"
-  echo "Agregué la configuración de layoutosx a $INIT"
+fi
+if grep -q 'require("layoutosx")' "$INIT"; then
+  echo "Configuración de Hammerspoon lista en $INIT"
+else
+  echo "No pude escribir $INIT. Copia hammerspoon/init.example.lua ahí a mano." >&2
+  exit 1
 fi
 
 echo
