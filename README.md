@@ -103,11 +103,35 @@ Consejo: reserva una IP fija para el Mac en tu router, así la URL no cambia.
 En iPhone también funciona el nombre Bonjour del Mac (`http://Nombre-del-Mac.local:8765/...`).
 
 Rutas del servidor: `/` (panel), `/toggle`, `/apply/<perfil>`, `/list`, `/current`, y para el panel
-`GET /api/profiles` y `POST /api/{apply,save,delete}/<perfil>`, `/api/rename/<a>/<b>` o `/api/origin/<perfil>/<id>/<x>/<y>`.
+`GET /api/profiles` y `POST /api/{apply,save,delete}/<perfil>`, `/api/rename/<a>/<b>` `/api/origin/<perfil>/<id>/<x>/<y>` o `/api/toggle`.
 Todas piden `?token=` o el header `X-Token`.
+
+## App de iPhone con widget (StandBy)
+
+En `ios/` hay una app con widget para la pantalla de inicio, StandBy, la pantalla bloqueada y el Centro de Control.
+El widget muestra el perfil activo con su dibujo y un botón para alternar, y funciona con el iPhone bloqueado.
+Se conecta al Mac por su nombre de red (`nombre-del-mac.local`), así que no depende de la IP.
+
+Instalación (una vez, con el iPhone conectado por cable al Mac y Xcode instalado):
+
+```bash
+cd ios
+./configure.sh            # escribe la dirección del Mac y el token, genera el proyecto y abre Xcode
+```
+
+En Xcode: elige tu equipo en **Signing & Capabilities** (para ambos targets, LayoutOsx y LayoutOsxWidget),
+elige tu iPhone arriba y dale ▶︎. La primera vez el iPhone pide confiar en el desarrollador
+(Ajustes > General > VPN y gestión de dispositivos) y permiso para la red local: acepta ambos.
+
+Con una cuenta Apple gratuita la app deja de abrir a los 7 días: conecta el iPhone y dale ▶︎ otra vez.
+Con la cuenta de desarrollador (US$99 al año) dura un año.
+
+Además de los widgets, Siri entiende "Alternar pantallas en LayoutOsx", y en Atajos aparecen las acciones
+"Alternar pantallas" y "Aplicar perfil de pantallas".
 
 ## Problemas conocidos
 
 - Si macOS cambia los IDs de las pantallas (pasa a veces al despertar), vuelve a guardar el perfil.
   Si se repite seguido, revisa la sección "IDs" del README de displayplacer.
+- Si el Mac está dormido, el widget muestra "Mac sin conexión" hasta que despierte.
 - El servidor HTTP no usa HTTPS: úsalo solo en tu red de casa. Para apagarlo, pon `enabled = false` en `init.lua`.

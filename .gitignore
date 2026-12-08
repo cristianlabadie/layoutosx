@@ -1,0 +1,6 @@
+# iOS: archivos generados por ios/configure.sh
+ios/Shared/Config.swift
+ios/Local.xcconfig
+ios/LayoutOsx.xcodeproj/
+xcuserdata/
+.DS_Store

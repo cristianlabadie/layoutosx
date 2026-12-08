@@ -202,6 +202,7 @@ end
 --   GET  /api/profiles           JSON con perfiles y pantallas
 --   POST /api/apply/<p>, /api/save/<p>, /api/delete/<p>, /api/rename/<a>/<b>
 --   POST /api/origin/<p>/<id>/<x>/<y>  ajuste fino de una pantalla
+--   POST /api/toggle             alterna y responde con el perfil nuevo
 local function exists(name)
   for _, p in ipairs(M.profiles()) do if p == name then return true end end
   return false
@@ -239,6 +240,13 @@ local function handleRequest(method, path, headers)
       ok, out = applied, applied and ("Ajuste guardado y aplicado en '" .. oname .. "'.") or out2
     end
     return hs.json.encode({ ok = ok, message = out }), ok and 200 or 400, json
+  end
+
+  -- POST /api/toggle: como /toggle, pero espera el resultado (lo usa el widget del iPhone).
+  if route == "/api/toggle" then
+    if method ~= "POST" then return hs.json.encode({ ok = false, message = "usa POST" }), 405, json end
+    local ok, out = runSync("toggle")
+    return hs.json.encode({ ok = ok, message = out, current = M.current() }), ok and 200 or 400, json
   end
 
   if route:match("^/api/") then
