@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LayoutOsx</title>
+<style>
+  :root {
+    --bg: #f5f5f7; --card: #ffffff; --text: #1d1d1f; --muted: #6e6e73; --line: #d2d2d7;
+    --accent: #0a66d8; --accent-soft: #e5f0fd; --danger: #c4312a; --screen: #e8e8ed; --screen-main: #cfd9e6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161617; --card: #232325; --text: #f5f5f7; --muted: #a1a1a6; --line: #3a3a3c;
+      --accent: #4c9dff; --accent-soft: #1c2c42; --danger: #ff6961; --screen: #333336; --screen-main: #2d3b4e;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+  main { max-width: 960px; margin: 0 auto; padding: 24px 16px 48px; }
+  header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+  h1 { font-size: 24px; margin: 0; }
+  .sub { color: var(--muted); margin: 4px 0 0; }
+  form.save { display: flex; gap: 8px; flex: 1 1 300px; max-width: 420px; }
+  form.save input { flex: 1; width: 0; }
+  input { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--text); min-width: 0; }
+  button { font: inherit; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer; }
+  button:hover { border-color: var(--muted); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.danger { color: var(--danger); }
+  button:disabled { opacity: .5; cursor: default; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .card.current { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+  .title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .name { font-weight: 600; font-size: 17px; }
+  .badge { font-size: 12px; color: var(--accent); background: var(--accent-soft); padding: 2px 8px; border-radius: 99px; }
+  svg { width: 100%; height: 150px; display: block; }
+  svg rect { fill: var(--screen); stroke: var(--muted); stroke-width: 1.5; }
+  svg rect.main { fill: var(--screen-main); }
+  svg text { fill: var(--text); font-weight: 500; }
+  svg text.small { fill: var(--muted); font-weight: 400; }
+  button { white-space: nowrap; }
+  .actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .actions button { padding: 8px 6px; }
+  .actions button.primary { grid-column: 1 / -1; }
+  .empty { color: var(--muted); background: var(--card); border: 1px dashed var(--line); border-radius: 14px; padding: 24px; text-align: center; }
+  #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 10px 14px; border-radius: 10px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90vw; }
+  #toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Perfiles de pantallas</h1>
+      <p class="sub">Acomoda las pantallas en Ajustes del Sistema y guárdalas aquí con un nombre.</p>
+    </div>
+    <form class="save" id="save">
+      <input id="newName" placeholder="nombre del perfil" pattern="[A-Za-z0-9_\-]+" required aria-label="Nombre del perfil nuevo">
+      <button class="primary" type="submit">Guardar actual</button>
+    </form>
+  </header>
+  <section class="grid" id="list" aria-live="polite"></section>
+</main>
+<div id="toast" role="status"></div>
+
+<script>
+  const token = new URLSearchParams(location.search).get("token") || "";
+  const list = document.getElementById("list");
+  const toastEl = document.getElementById("toast");
+  const NAME_RE = /^[A-Za-z0-9_-]+$/;
+
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toast.t);
+    toast.t = setTimeout(() => toastEl.classList.remove("show"), 2500);
+  }
+
+  function url(path) { return path + "?token=" + encodeURIComponent(token); }
+
+  async function call(action, ...names) {
+    const res = await fetch(url("/api/" + action + "/" + names.join("/")), { method: "POST" });
+    const data = await res.json().catch(() => ({ ok: false, message: "respuesta inválida" }));
+    toast(data.message || (data.ok ? "Listo" : "Error"));
+    await load();
+    return data.ok;
+  }
+
+  const asArray = (v) => Array.isArray(v) ? v : [];
+
+  function drawScreens(screens) {
+    const NS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(NS, "svg");
+    const on = screens.filter((s) => s.enabled !== false && s.width && s.height);
+    if (!on.length) return svg;
+    const minX = Math.min(...on.map((s) => s.x)), minY = Math.min(...on.map((s) => s.y));
+    const maxX = Math.max(...on.map((s) => s.x + s.width)), maxY = Math.max(...on.map((s) => s.y + s.height));
+    const pad = 40;
+    svg.setAttribute("viewBox", `${minX - pad} ${minY - pad} ${maxX - minX + pad * 2} ${maxY - minY + pad * 2}`);
+    svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+    for (const s of on) {
+      const r = document.createElementNS(NS, "rect");
+      r.setAttribute("x", s.x); r.setAttribute("y", s.y);
+      r.setAttribute("width", s.width); r.setAttribute("height", s.height);
+      r.setAttribute("rx", Math.min(s.width, s.height) * 0.04);
+      r.setAttribute("vector-effect", "non-scaling-stroke");
+      if (s.x === 0 && s.y === 0) r.classList.add("main");
+      svg.appendChild(r);
+      // El texto se ajusta al tamaño de cada pantalla para que siempre quepa.
+      const detail = `${s.width}×${s.height}${s.hz ? " · " + s.hz + " Hz" : ""}`;
+      const size = Math.min(s.height * 0.14, (s.width * 0.9) / (Math.max(s.name.length, detail.length) * 0.58));
+      const label = (text, dy, fs, cls) => {
+        const t = document.createElementNS(NS, "text");
+        t.setAttribute("x", s.x + s.width / 2);
+        t.setAttribute("y", s.y + s.height / 2 + dy);
+        t.setAttribute("text-anchor", "middle");
+        t.setAttribute("font-size", fs);
+        if (cls) t.classList.add(cls);
+        t.textContent = text;
+        svg.appendChild(t);
+      };
+      label(s.name, -size * 0.15, size);
+      label(detail, size * 1.05, size * 0.8, "small");
+    }
+    return svg;
+  }
+
+  function card(p, current) {
+    const el = document.createElement("article");
+    el.className = "card" + (p.name === current ? " current" : "");
+    const title = document.createElement("div");
+    title.className = "title";
+    const name = document.createElement("span");
+    name.className = "name";
+    name.textContent = p.name;
+    title.appendChild(name);
+    if (p.name === current) {
+      const b = document.createElement("span");
+      b.className = "badge"; b.textContent = "en uso";
+      title.appendChild(b);
+    }
+    el.appendChild(title);
+    el.appendChild(drawScreens(asArray(p.screens)));
+
+    const actions = document.createElement("div");
+    actions.className = "actions";
+    const btn = (text, cls, fn, label) => {
+      const b = document.createElement("button");
+      b.textContent = text; b.className = cls;
+      b.setAttribute("aria-label", label + " " + p.name);
+      b.onclick = async () => { b.disabled = true; try { await fn(); } finally { b.disabled = false; } };
+      actions.appendChild(b);
+    };
+    btn("Aplicar", "primary", () => call("apply", p.name), "Aplicar");
+    btn("Actualizar", "", async () => {
+      if (confirm(`¿Reemplazar "${p.name}" con la disposición actual de las pantallas?`)) await call("save", p.name);
+    }, "Reemplazar con la disposición actual");
+    btn("Renombrar", "", async () => {
+      const to = (prompt("Nuevo nombre:", p.name) || "").trim();
+      if (!to || to === p.name) return;
+      if (!NAME_RE.test(to)) return toast("Usa letras, números, - o _");
+      await call("rename", p.name, to);
+    }, "Renombrar");
+    btn("Borrar", "danger", async () => {
+      if (confirm(`¿Borrar el perfil "${p.name}"?`)) await call("delete", p.name);
+    }, "Borrar");
+    el.appendChild(actions);
+    return el;
+  }
+
+  async function load() {
+    try {
+      const res = await fetch(url("/api/profiles"), { cache: "no-store" });
+      if (res.status === 401) { list.innerHTML = '<p class="empty">Token inválido. Abre el panel desde el menú ▭.</p>'; return; }
+      const data = await res.json();
+      const profiles = asArray(data.profiles);
+      list.replaceChildren(...profiles.map((p) => card(p, data.current)));
+      if (!profiles.length) list.innerHTML = '<p class="empty">Todavía no hay perfiles. Acomoda tus pantallas y usa “Guardar actual”.</p>';
+    } catch (e) {
+      list.innerHTML = '<p class="empty">No pude conectar con el Mac. ¿Hammerspoon está abierto?</p>';
+    }
+  }
+
+  document.getElementById("save").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const input = document.getElementById("newName");
+    const name = input.value.trim();
+    if (!NAME_RE.test(name)) return toast("Usa letras, números, - o _");
+    if (await call("save", name)) input.value = "";
+  });
+
+  load();
+  setInterval(() => { if (!document.hidden) load(); }, 5000);
+</script>
+</body>
+</html>

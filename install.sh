@@ -16,7 +16,7 @@ command -v displayplacer >/dev/null 2>&1 || { echo "Instalando displayplacer..."
 
 mkdir -p "$BIN_DIR" "$CONFIG_DIR/profiles" "$HS_DIR"
 install -m 755 bin/layoutosx "$BIN_DIR/layoutosx"
-install -m 644 hammerspoon/layoutosx.lua "$HS_DIR/layoutosx.lua"
+install -m 644 hammerspoon/layoutosx.lua hammerspoon/layoutosx-ui.html "$HS_DIR/"
 
 if [ ! -s "$CONFIG_DIR/token" ]; then
   LC_ALL=C tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 24 > "$CONFIG_DIR/token"
@@ -29,7 +29,7 @@ INIT="${INIT/#\~/$HOME}"
 [ -n "$INIT" ] || INIT="$HS_DIR/init.lua"
 mkdir -p "$(dirname "$INIT")"
 if [ "$(dirname "$INIT")" != "$HS_DIR" ]; then
-  install -m 644 hammerspoon/layoutosx.lua "$(dirname "$INIT")/layoutosx.lua"
+  install -m 644 hammerspoon/layoutosx.lua hammerspoon/layoutosx-ui.html "$(dirname "$INIT")/"
 fi
 touch "$INIT"
 if ! grep -q 'require("layoutosx")' "$INIT"; then
@@ -48,5 +48,6 @@ echo "  1. Abre Hammerspoon y dale permiso de Accesibilidad cuando lo pida."
 echo "  2. Acomoda tus pantallas en Ajustes del Sistema y corre: layoutosx save stand"
 echo "  3. Acomódalas en la otra posición y corre:               layoutosx save mesa"
 echo "  4. Recarga Hammerspoon (menú > Reload Config)."
+echo "  5. Para ver y editar perfiles: menú ▭ > Abrir panel de perfiles…"
 case ":$PATH:" in *":$BIN_DIR:"*) ;; *) echo "  Nota: agrega $BIN_DIR a tu PATH (ej. en ~/.zshrc) para usar 'layoutosx' en la terminal.";; esac
 echo "Token para el teléfono: $(cat "$CONFIG_DIR/token")"

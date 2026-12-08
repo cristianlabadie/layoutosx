@@ -19,6 +19,7 @@ Puedes guardar todos los perfiles que quieras: los nombres son libres.
 - `bin/layoutosx`: CLI que guarda y aplica perfiles. Cada perfil es un archivo en
   `~/.config/layoutosx/profiles/<nombre>.profile` con una pantalla por línea (formato de displayplacer).
 - `hammerspoon/layoutosx.lua`: atajos, menú y un pequeño servidor HTTP protegido con token.
+- `hammerspoon/layoutosx-ui.html`: el panel web para ver y editar perfiles.
 - [displayplacer](https://github.com/jakehilborn/displayplacer) hace el cambio real.
 
 ## Instalación
@@ -48,10 +49,24 @@ Desde ahí el cambio siempre queda exactamente igual.
 |---|---|
 | Alternar entre perfiles | `⌃⌥⌘L` o `layoutosx toggle` |
 | Perfil stand / mesa | `⌃⌥⌘1` / `⌃⌥⌘2` o `layoutosx apply mesa` |
-| Ver perfiles | menú ▭ o `layoutosx list` |
+| Ver, agregar, renombrar o borrar perfiles | menú ▭ > **Abrir panel de perfiles…** |
+| Ver perfiles en la terminal | `layoutosx list` |
 
 Los atajos se cambian en `~/.hammerspoon/init.lua`. El orden de `toggle` es alfabético,
 o el que pongas en `~/.config/layoutosx/order` (un nombre por línea).
+
+## Panel de perfiles
+
+El menú ▭ > **Abrir panel de perfiles…** abre una página en tu navegador con un dibujo de cada perfil
+(qué pantalla va dónde). Desde ahí puedes:
+
+- **Guardar actual**: guarda cómo están las pantallas ahora con un nombre nuevo.
+- **Aplicar**, **Actualizar** (reemplaza el perfil con la disposición actual), **Renombrar** y **Borrar**.
+
+El mismo panel funciona desde el teléfono: menú ▭ > **Copiar URL del panel para el teléfono**.
+
+Los perfiles nuevos entran en el ciclo de `⌃⌥⌘L`. Si quieres un atajo propio para uno,
+agrégalo en `hotkeys` dentro de `~/.hammerspoon/init.lua`.
 
 ## Desde el teléfono
 
@@ -73,7 +88,9 @@ http://192.168.1.20:8765/apply/mesa?token=TU_TOKEN
 Consejo: reserva una IP fija para el Mac en tu router, así la URL no cambia.
 En iPhone también funciona el nombre Bonjour del Mac (`http://Nombre-del-Mac.local:8765/...`).
 
-Rutas del servidor: `/toggle`, `/apply/<perfil>`, `/list`, `/current`. Todas piden `?token=` o el header `X-Token`.
+Rutas del servidor: `/` (panel), `/toggle`, `/apply/<perfil>`, `/list`, `/current`, y para el panel
+`GET /api/profiles` y `POST /api/{apply,save,delete}/<perfil>` o `/api/rename/<a>/<b>`.
+Todas piden `?token=` o el header `X-Token`.
 
 ## Problemas conocidos
 

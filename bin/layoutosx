@@ -24,6 +24,7 @@ Uso: layoutosx <comando> [perfil]
   current           Muestra el último perfil aplicado
   show <perfil>     Muestra el comando displayplacer de un perfil
   delete <perfil>   Borra un perfil
+  rename <a> <b>    Cambia el nombre de un perfil
 
 Ejemplo: acomoda las pantallas en Ajustes del Sistema, luego "layoutosx save stand".
 EOF
@@ -128,9 +129,20 @@ cmd_show() {
 
 cmd_delete() {
   local name="${1:-}"; valid_name "$name"
+  [ -f "$(profile_path "$name")" ] || die "no existe el perfil '$name'"
   rm -f "$(profile_path "$name")"
-  [ "$(cmd_current)" = "$name" ] && rm -f "$STATE_FILE"
+  if [ "$(cmd_current)" = "$name" ]; then rm -f "$STATE_FILE"; fi
   echo "Perfil '$name' borrado."
+}
+
+cmd_rename() {
+  local from="${1:-}" to="${2:-}"
+  valid_name "$from"; valid_name "$to"
+  [ -f "$(profile_path "$from")" ] || die "no existe el perfil '$from'"
+  [ -e "$(profile_path "$to")" ] && die "ya existe un perfil '$to'"
+  mv "$(profile_path "$from")" "$(profile_path "$to")"
+  if [ "$(cmd_current)" = "$from" ]; then echo "$to" > "$STATE_FILE"; fi
+  echo "Perfil '$from' ahora se llama '$to'."
 }
 
 case "${1:-}" in
@@ -141,6 +153,7 @@ case "${1:-}" in
   current) cmd_current ;;
   show)    cmd_show "${2:-}" ;;
   delete|rm) cmd_delete "${2:-}" ;;
+  rename|mv) cmd_rename "${2:-}" "${3:-}" ;;
   ""|-h|--help|help) usage ;;
   *) usage; exit 1 ;;
 esac
