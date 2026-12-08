@@ -76,13 +76,16 @@ private struct SmallView: View {
             }
 
             if let profile = entry.currentProfile {
+                // invalidatableContent: mientras corre el cambio, iOS atenúa esto hasta que llega el perfil nuevo.
                 ScreensView(screens: profile.screens, lineWidth: 1.6)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .widgetAccentable()
+                    .invalidatableContent()
                 Text(profile.name)
                     .font(.headline)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
+                    .invalidatableContent()
             } else {
                 Spacer(minLength: 0)
                 Text(entry.error ?? "Sin perfil activo")
@@ -169,6 +172,7 @@ private struct RectangularView: View {
                     Text(entry.current.isEmpty ? "Pantallas" : entry.current)
                         .font(.headline)
                         .lineLimit(1)
+                        .invalidatableContent()
                     Text("Tocar para alternar")
                         .font(.caption)
                         .foregroundStyle(.secondary)

@@ -96,6 +96,7 @@ struct ContentView: View {
                 .font(.footnote)
             }
             .navigationTitle("Pantallas")
+            .sensoryFeedback(.success, trigger: model.data?.current)
             .refreshable { await model.refresh() }
             .task { await model.refresh() }
             .onChange(of: scenePhase) { _, phase in

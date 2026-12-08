@@ -208,6 +208,18 @@ local function exists(name)
   return false
 end
 
+-- Mismo aviso en pantalla que con el atajo de teclado. Si el pedido viene de la app del iPhone
+-- (su User-Agent es CFNetwork), lo dice.
+local function notify(ok, message, headers)
+  local ua = headers["User-Agent"] or headers["user-agent"] or ""
+  local from = ua:find("CFNetwork") and "  ·  desde el iPhone" or ""
+  if ok then
+    hs.alert.show("🖥  " .. message .. from)
+  else
+    hs.alert.show("layoutosx: " .. message, 4)
+  end
+end
+
 local function handleRequest(method, path, headers)
   local route, query = path:match("^([^?]*)%??(.*)$")
   local token = query:match("token=([^&]+)") or headers["X-Token"] or headers["x-token"]
@@ -246,6 +258,7 @@ local function handleRequest(method, path, headers)
   if route == "/api/toggle" then
     if method ~= "POST" then return hs.json.encode({ ok = false, message = "usa POST" }), 405, json end
     local ok, out = runSync("toggle")
+    notify(ok, out, headers)
     return hs.json.encode({ ok = ok, message = out, current = M.current() }), ok and 200 or 400, json
   end
 
@@ -260,6 +273,7 @@ local function handleRequest(method, path, headers)
       return hs.json.encode({ ok = false, message = "falta el nombre nuevo" }), 400, json
     end
     local ok, out = runSync(action, a, b ~= "" and b or nil)
+    if action == "apply" then notify(ok, out, headers) end
     return hs.json.encode({ ok = ok, message = out }), ok and 200 or 400, json
   end
 
