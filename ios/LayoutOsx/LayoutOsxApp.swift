@@ -15,6 +15,7 @@ final class LayoutModel: ObservableObject {
     @Published var data: ProfilesResponse?
     @Published var error: String?
     @Published var busy: String?   // perfil (o "toggle") que se está aplicando
+    @Published var changes = 0     // sube con cada cambio exitoso (dispara la vibración)
 
     func refresh() async {
         do {
@@ -31,6 +32,7 @@ final class LayoutModel: ObservableObject {
         do {
             _ = try await action()
             error = nil
+            changes += 1
             WidgetCenter.shared.reloadAllTimelines()
         } catch {
             self.error = error.localizedDescription
@@ -96,7 +98,7 @@ struct ContentView: View {
                 .font(.footnote)
             }
             .navigationTitle("Pantallas")
-            .sensoryFeedback(.success, trigger: model.data?.current)
+            .sensoryFeedback(.success, trigger: model.changes)
             .refreshable { await model.refresh() }
             .task { await model.refresh() }
             .onChange(of: scenePhase) { _, phase in
