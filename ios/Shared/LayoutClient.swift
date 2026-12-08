@@ -61,11 +61,13 @@ struct ActionResult: Decodable {
 enum LayoutError: LocalizedError {
     case server(String)
     case unreachable
+    case notFound
 
     var errorDescription: String? {
         switch self {
         case .server(let message): return message
         case .unreachable: return "No pude conectar con el Mac. ¿Está despierto y en la misma red?"
+        case .notFound: return "El Mac no conoce esa acción. Recarga Hammerspoon (Reload Config)."
         }
     }
 }
@@ -100,19 +102,38 @@ enum LayoutClient {
     }
 
     @discardableResult
-    static func toggle() async throws -> String { try await post("/api/toggle") }
+    static func toggle() async throws -> String {
+        do {
+            return try await post("/api/toggle")
+        } catch LayoutError.notFound {
+            // Servidor antiguo (Hammerspoon sin recargar): usa la ruta simple, que responde sin esperar.
+            var request = URLRequest(url: url("/toggle"))
+            request.httpMethod = "GET"
+            let (_, response) = try await send(request)
+            guard (response as? HTTPURLResponse)?.statusCode == 202 else { throw LayoutError.server("El Mac no pudo alternar") }
+            return "Alternando…"
+        }
+    }
 
     @discardableResult
     static func apply(_ profile: String) async throws -> String { try await post("/api/apply/\(profile)") }
 
+    private static func send(_ request: URLRequest) async throws -> (Data, URLResponse) {
+        do {
+            return try await session.data(for: request)
+        } catch {
+            throw LayoutError.unreachable
+        }
+    }
+
     private static func post(_ path: String) async throws -> String {
         var request = URLRequest(url: url(path))
         request.httpMethod = "POST"
-        let data: Data
-        do {
-            (data, _) = try await session.data(for: request)
-        } catch {
-            throw LayoutError.unreachable
+        let (data, response) = try await send(request)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        if status == 401 { throw LayoutError.server("Token inválido. Vuelve a correr ios/configure.sh.") }
+        if status == 404, (try? JSONDecoder().decode(ActionResult.self, from: data))?.message == "ruta desconocida" {
+            throw LayoutError.notFound
         }
         guard let result = try? JSONDecoder().decode(ActionResult.self, from: data) else {
             throw LayoutError.server("Respuesta inesperada del Mac")

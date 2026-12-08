@@ -186,6 +186,10 @@ struct LayoutWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "LayoutOsxWidget", provider: LayoutProvider()) { entry in
             LayoutWidgetView(entry: entry)
+                // StandBy y la pantalla bloqueada ocultan el contenido "privado" de los widgets cuando
+                // el iPhone deja de reconocerte. Aquí no hay nada privado: siempre mostrar todo.
+                .privacySensitive(false)
+                .unredacted()
                 .containerBackground(for: .widget) {
                     LinearGradient(
                         colors: [Color(.secondarySystemBackground), Color(.systemBackground)],

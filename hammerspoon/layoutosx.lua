@@ -276,6 +276,30 @@ local function handleRequest(method, path, headers)
   return "rutas: / /toggle /apply/<perfil> /list /current /api/...\n", 404, plain
 end
 
+-- Registra cada petición en la Consola de Hammerspoon (sin el token), para diagnosticar el teléfono.
+local function loggedRequest(method, path, headers)
+  local started = hs.timer.secondsSinceEpoch()
+  local body, status, hdrs = handleRequest(method, path, headers)
+  local route = path:match("^([^?]*)") or path
+  local detail = ""
+  if status >= 400 then detail = " " .. tostring(body):gsub("%s+$", ""):sub(1, 120) end
+  print(string.format("[layoutosx] %s %s -> %d (%.0f ms)%s", method, route, status,
+    (hs.timer.secondsSinceEpoch() - started) * 1000, detail))
+  return body, status, hdrs
+end
+
+-- Recarga Hammerspoon solo cuando install.sh actualiza el módulo o el panel.
+local function watchOwnFiles()
+  M.fileWatcher = hs.pathwatcher.new(MODULE_DIR, function(files)
+    for _, f in ipairs(files) do
+      if f:match("layoutosx%.lua$") or f:match("init%.lua$") then
+        hs.timer.doAfter(0.5, hs.reload)
+        return
+      end
+    end
+  end):start()
+end
+
 function M.start(opts)
   opts = opts or {}
   if opts.cli then M.cli = opts.cli end
@@ -294,7 +318,7 @@ function M.start(opts)
       M.server = hs.httpserver.new(false, true)
       M.server:setPort(http.port or 8765)
       M.server:setName("layoutosx")
-      M.server:setCallback(handleRequest)
+      M.server:setCallback(loggedRequest)
       M.server:start()
     end
   end
@@ -308,6 +332,7 @@ function M.start(opts)
     -- Si cambias las pantallas a mano o conectas otra, el ícono se vuelve a dibujar.
     M.screenWatcher = hs.screen.watcher.new(function() hs.timer.doAfter(1, M.refreshMenubar) end):start()
   end
+  if opts.autoReload ~= false then watchOwnFiles() end
   return M
 end
 
