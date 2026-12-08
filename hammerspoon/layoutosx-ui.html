@@ -41,9 +41,19 @@
   svg text { fill: var(--text); font-weight: 500; }
   svg text.small { fill: var(--muted); font-weight: 400; }
   button { white-space: nowrap; }
-  .actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
   .actions button { padding: 8px 6px; }
   .actions button.primary { grid-column: 1 / -1; }
+  svg line.guide { stroke: var(--accent); stroke-dasharray: 6 5; }
+  svg rect.moving { stroke: var(--accent); }
+  .adjust { border-top: 1px solid var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .adjust .info { color: var(--muted); font-size: 13px; margin: 0; }
+  .adjust .info strong { color: var(--text); font-weight: 600; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .row button { padding: 6px 10px; }
+  .row .arrow { min-width: 44px; font-size: 16px; }
+  .row select { font: inherit; padding: 6px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--text); }
+  .row .grow { flex: 1; }
   .empty { color: var(--muted); background: var(--card); border: 1px dashed var(--line); border-radius: 14px; padding: 24px; text-align: center; }
   #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 10px 14px; border-radius: 10px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90vw; }
   #toast.show { opacity: 1; }
@@ -90,7 +100,7 @@
 
   const asArray = (v) => Array.isArray(v) ? v : [];
 
-  function drawScreens(screens) {
+  function drawScreens(screens, opts = {}) {
     const NS = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(NS, "svg");
     const on = screens.filter((s) => s.enabled !== false && s.width && s.height);
@@ -103,6 +113,7 @@
     for (const s of on) {
       const r = document.createElementNS(NS, "rect");
       r.setAttribute("x", s.x); r.setAttribute("y", s.y);
+      r.dataset.id = s.id;
       r.setAttribute("width", s.width); r.setAttribute("height", s.height);
       r.setAttribute("rx", Math.min(s.width, s.height) * 0.04);
       r.setAttribute("vector-effect", "non-scaling-stroke");
@@ -124,7 +135,132 @@
       label(s.name, -size * 0.15, size);
       label(detail, size * 1.05, size * 0.8, "small");
     }
+    if (opts.guide) {
+      // Línea punteada en el centro de la pantalla principal, en el eje que se está ajustando.
+      const m = opts.guide.main, l = document.createElementNS(NS, "line");
+      const vertical = opts.guide.axis === "x";
+      const c = vertical ? m.x + m.width / 2 : m.y + m.height / 2;
+      l.setAttribute("x1", vertical ? c : minX - pad / 2); l.setAttribute("x2", vertical ? c : maxX + pad / 2);
+      l.setAttribute("y1", vertical ? minY - pad / 2 : c); l.setAttribute("y2", vertical ? maxY + pad / 2 : c);
+      l.setAttribute("vector-effect", "non-scaling-stroke");
+      l.classList.add("guide");
+      svg.appendChild(l);
+    }
+    if (opts.movingId) {
+      for (const r of svg.querySelectorAll("rect")) if (r.dataset.id === opts.movingId) r.classList.add("moving");
+    }
     return svg;
+  }
+
+  // ---- Ajuste fino -------------------------------------------------------
+  let editing = null; // nombre del perfil que se está ajustando (pausa la recarga automática)
+
+  function mainScreen(screens) {
+    return screens.find((s) => s.x === 0 && s.y === 0) || screens[0];
+  }
+
+  // "x" si la pantalla está arriba/abajo de la principal (se mueve a los lados), "y" si está al lado.
+  function axisFor(s, m) {
+    const stacked = s.y >= m.y + m.height || s.y + s.height <= m.y;
+    return stacked ? "x" : "y";
+  }
+
+  function adjustPanel(p, svgHolder) {
+    const screens = asArray(p.screens).map((s) => ({ ...s }));
+    const m = mainScreen(screens);
+    const movable = screens.filter((s) => s !== m);
+    const box = document.createElement("div");
+    box.className = "adjust";
+    if (!movable.length) {
+      box.innerHTML = '<p class="info">Este perfil tiene una sola pantalla: no hay nada que ajustar.</p>';
+      return box;
+    }
+    let target = movable[0];
+    const original = new Map(screens.map((s) => [s.id, { x: s.x, y: s.y }]));
+    let step = 10;
+
+    const info = document.createElement("p");
+    info.className = "info";
+
+    const redraw = () => {
+      const axis = axisFor(target, m);
+      const centered = axis === "x"
+        ? Math.round(m.x + (m.width - target.width) / 2)
+        : Math.round(m.y + (m.height - target.height) / 2);
+      const off = (axis === "x" ? target.x : target.y) - centered;
+      const dir = axis === "x" ? (off > 0 ? "a la derecha" : "a la izquierda") : (off > 0 ? "más abajo" : "más arriba");
+      info.innerHTML = off === 0
+        ? "<strong>Centrada</strong> respecto a la pantalla principal."
+        : `<strong>${Math.abs(off)} pt ${dir}</strong> del centro.`;
+      const changed = screens.some((s) => original.get(s.id).x !== s.x || original.get(s.id).y !== s.y);
+      saveBtn.disabled = !changed;
+      svgHolder.replaceChildren(drawScreens(screens, { guide: { main: m, axis }, movingId: target.id }));
+      arrows.replaceChildren(...(axis === "x"
+        ? [arrowBtn("◀", "Mover a la izquierda", -1, 0), arrowBtn("▶", "Mover a la derecha", 1, 0)]
+        : [arrowBtn("▲", "Mover hacia arriba", 0, -1), arrowBtn("▼", "Mover hacia abajo", 0, 1)]));
+      alignBtns.replaceChildren(...(axis === "x"
+        ? [smallBtn("Izquierda", () => { target.x = m.x; }), smallBtn("Centrar", () => { target.x = centered; }), smallBtn("Derecha", () => { target.x = m.x + m.width - target.width; })]
+        : [smallBtn("Arriba", () => { target.y = m.y; }), smallBtn("Centrar", () => { target.y = centered; }), smallBtn("Abajo", () => { target.y = m.y + m.height - target.height; })]));
+    };
+
+    const smallBtn = (text, fn, cls = "") => {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = text; b.className = cls;
+      b.onclick = () => { fn(); redraw(); };
+      return b;
+    };
+    const arrowBtn = (text, label, dx, dy) => {
+      const b = smallBtn(text, () => { target.x += dx * step; target.y += dy * step; }, "arrow");
+      b.setAttribute("aria-label", label);
+      return b;
+    };
+
+    // Fila 1: qué pantalla mover (solo si hay más de una) y alineaciones rápidas.
+    const row1 = document.createElement("div"); row1.className = "row";
+    if (movable.length > 1) {
+      const sel = document.createElement("select");
+      sel.setAttribute("aria-label", "Pantalla a mover");
+      movable.forEach((s, i) => sel.add(new Option(s.name, i)));
+      sel.onchange = () => { target = movable[sel.value]; redraw(); };
+      row1.appendChild(sel);
+    }
+    const alignBtns = document.createElement("div"); alignBtns.className = "row";
+    row1.appendChild(alignBtns);
+
+    // Fila 2: flechas y tamaño del paso.
+    const row2 = document.createElement("div"); row2.className = "row";
+    const arrows = document.createElement("div"); arrows.className = "row";
+    const stepSel = document.createElement("select");
+    stepSel.setAttribute("aria-label", "Tamaño del paso");
+    [1, 10, 50].forEach((v) => stepSel.add(new Option(v + " pt", v, v === step, v === step)));
+    stepSel.onchange = () => { step = Number(stepSel.value); };
+    row2.append(arrows, stepSel);
+
+    // Fila 3: guardar o cancelar.
+    const row3 = document.createElement("div"); row3.className = "row";
+    const saveBtn = document.createElement("button");
+    saveBtn.className = "primary grow"; saveBtn.textContent = "Guardar y aplicar";
+    saveBtn.onclick = async () => {
+      saveBtn.disabled = true;
+      for (const s of screens) {
+        const o = original.get(s.id);
+        if (o.x === s.x && o.y === s.y) continue;
+        const ok = await fetch(url(`/api/origin/${p.name}/${encodeURIComponent(s.id)}/${s.x}/${s.y}`), { method: "POST" })
+          .then((r) => r.json()).catch(() => ({ ok: false, message: "No pude conectar con el Mac" }));
+        toast(ok.message || "Error");
+        if (!ok.ok) { saveBtn.disabled = false; return; }
+      }
+      editing = null;
+      await load();
+    };
+    const cancel = document.createElement("button");
+    cancel.textContent = "Cancelar";
+    cancel.onclick = () => { editing = null; load(); };
+    row3.append(saveBtn, cancel);
+
+    box.append(info, row1, row2, row3);
+    redraw();
+    return box;
   }
 
   function card(p, current) {
@@ -142,7 +278,9 @@
       title.appendChild(b);
     }
     el.appendChild(title);
-    el.appendChild(drawScreens(asArray(p.screens)));
+    const svgHolder = document.createElement("div");
+    svgHolder.appendChild(drawScreens(asArray(p.screens)));
+    el.appendChild(svgHolder);
 
     const actions = document.createElement("div");
     actions.className = "actions";
@@ -154,6 +292,10 @@
       actions.appendChild(b);
     };
     btn("Aplicar", "primary", () => call("apply", p.name), "Aplicar");
+    btn("Ajustar posición", "", async () => {
+      editing = p.name;
+      await load();
+    }, "Ajustar la posición de las pantallas de");
     btn("Actualizar", "", async () => {
       if (confirm(`¿Reemplazar "${p.name}" con la disposición actual de las pantallas?`)) await call("save", p.name);
     }, "Reemplazar con la disposición actual");
@@ -167,6 +309,10 @@
       if (confirm(`¿Borrar el perfil "${p.name}"?`)) await call("delete", p.name);
     }, "Borrar");
     el.appendChild(actions);
+    if (editing === p.name) {
+      actions.style.display = "none";
+      el.appendChild(adjustPanel(p, svgHolder));
+    }
     return el;
   }
 
@@ -192,7 +338,7 @@
   });
 
   load();
-  setInterval(() => { if (!document.hidden) load(); }, 5000);
+  setInterval(() => { if (!document.hidden && !editing) load(); }, 5000);
 </script>
 </body>
 </html>

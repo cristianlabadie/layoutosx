@@ -72,6 +72,10 @@ El ícono de LayoutOsx en la barra de menú > **Abrir panel de perfiles…** abr
 
 - **Guardar actual**: guarda cómo están las pantallas ahora con un nombre nuevo.
 - **Aplicar**, **Actualizar** (reemplaza el perfil con la disposición actual), **Renombrar** y **Borrar**.
+- **Ajustar posición**: centra la pantalla secundaria respecto a la principal (o la alinea a un borde)
+  y la mueve con flechas de a 1, 10 o 50 puntos. El panel te dice cuántos puntos está corrida del centro
+  y muestra una guía punteada. **Guardar y aplicar** escribe la posición exacta en el perfil.
+  Desde la terminal: `layoutosx set-origin <perfil> <id> <x> <y>`.
 
 El mismo panel funciona desde el teléfono: ícono de LayoutOsx en la barra de menú > **Copiar URL del panel para el teléfono**.
 
@@ -99,7 +103,7 @@ Consejo: reserva una IP fija para el Mac en tu router, así la URL no cambia.
 En iPhone también funciona el nombre Bonjour del Mac (`http://Nombre-del-Mac.local:8765/...`).
 
 Rutas del servidor: `/` (panel), `/toggle`, `/apply/<perfil>`, `/list`, `/current`, y para el panel
-`GET /api/profiles` y `POST /api/{apply,save,delete}/<perfil>` o `/api/rename/<a>/<b>`.
+`GET /api/profiles` y `POST /api/{apply,save,delete}/<perfil>`, `/api/rename/<a>/<b>` o `/api/origin/<perfil>/<id>/<x>/<y>`.
 Todas piden `?token=` o el header `X-Token`.
 
 ## Problemas conocidos

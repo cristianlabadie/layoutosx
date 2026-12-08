@@ -201,6 +201,7 @@ end
 --   GET  /list, /current
 --   GET  /api/profiles           JSON con perfiles y pantallas
 --   POST /api/apply/<p>, /api/save/<p>, /api/delete/<p>, /api/rename/<a>/<b>
+--   POST /api/origin/<p>/<id>/<x>/<y>  ajuste fino de una pantalla
 local function exists(name)
   for _, p in ipairs(M.profiles()) do if p == name then return true end end
   return false
@@ -226,6 +227,18 @@ local function handleRequest(method, path, headers)
       table.insert(list, { name = name, screens = M.profileScreens(name) })
     end
     return hs.json.encode({ current = M.current(), profiles = list }), 200, json
+  end
+
+  -- POST /api/origin/<perfil>/<id>/<x>/<y>: mueve una pantalla dentro del perfil y lo aplica.
+  local oname, oid, ox, oy = route:match("^/api/origin/([%w_-]+)/([%w+-]+)/(%-?%d+)/(%-?%d+)$")
+  if oname then
+    if method ~= "POST" then return hs.json.encode({ ok = false, message = "usa POST" }), 405, json end
+    local ok, out = runSync("set-origin", oname, oid, ox, oy)
+    if ok then
+      local applied, out2 = runSync("apply", oname)
+      ok, out = applied, applied and ("Ajuste guardado y aplicado en '" .. oname .. "'.") or out2
+    end
+    return hs.json.encode({ ok = ok, message = out }), ok and 200 or 400, json
   end
 
   if route:match("^/api/") then
