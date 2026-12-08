@@ -1,0 +1,146 @@
+#!/bin/bash
+# layoutosx: guarda y aplica perfiles de disposición de pantallas usando displayplacer.
+# Compatible con el bash 3.2 que trae macOS.
+set -euo pipefail
+
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+
+LAYOUTOSX_HOME="${LAYOUTOSX_HOME:-$HOME/.config/layoutosx}"
+PROFILES_DIR="$LAYOUTOSX_HOME/profiles"
+STATE_FILE="$LAYOUTOSX_HOME/current"
+ORDER_FILE="$LAYOUTOSX_HOME/order"   # opcional: un nombre de perfil por línea, define el orden de "toggle"
+DISPLAYPLACER="${DISPLAYPLACER:-displayplacer}"
+
+die() { echo "layoutosx: $*" >&2; exit 1; }
+
+usage() {
+  cat <<'EOF'
+Uso: layoutosx <comando> [perfil]
+
+  save <perfil>     Guarda la disposición actual de pantallas con ese nombre
+  apply <perfil>    Aplica un perfil guardado
+  toggle            Pasa al siguiente perfil (orden de ~/.config/layoutosx/order o alfabético)
+  list              Lista los perfiles guardados (marca el actual con *)
+  current           Muestra el último perfil aplicado
+  show <perfil>     Muestra el comando displayplacer de un perfil
+  delete <perfil>   Borra un perfil
+
+Ejemplo: acomoda las pantallas en Ajustes del Sistema, luego "layoutosx save stand".
+EOF
+}
+
+valid_name() {
+  [[ "$1" =~ ^[A-Za-z0-9_-]+$ ]] || die "nombre de perfil inválido: '$1' (usa letras, números, - o _)"
+}
+
+need_displayplacer() {
+  command -v "$DISPLAYPLACER" >/dev/null 2>&1 || die "no encuentro displayplacer. Instálalo con: brew install displayplacer"
+}
+
+profile_path() { echo "$PROFILES_DIR/$1.profile"; }
+
+list_profiles() {
+  [ -d "$PROFILES_DIR" ] || return 0
+  local f
+  for f in "$PROFILES_DIR"/*.profile; do
+    [ -e "$f" ] || continue
+    basename "$f" .profile
+  done
+}
+
+ordered_profiles() {
+  local name
+  if [ -s "$ORDER_FILE" ]; then
+    while IFS= read -r name || [ -n "$name" ]; do
+      name="${name%%#*}"; name="$(echo "$name" | tr -d '[:space:]')"
+      [ -n "$name" ] && [ -f "$(profile_path "$name")" ] && echo "$name"
+    done < "$ORDER_FILE"
+  else
+    list_profiles
+  fi
+}
+
+cmd_save() {
+  local name="${1:-}"; [ -n "$name" ] || die "falta el nombre del perfil"
+  valid_name "$name"; need_displayplacer
+  mkdir -p "$PROFILES_DIR"
+  local line
+  # La última línea de "displayplacer list" es el comando que recrea la disposición actual.
+  line="$("$DISPLAYPLACER" list | grep -E '^displayplacer "' | tail -n 1 || true)"
+  [ -n "$line" ] || die "no pude leer la disposición actual desde 'displayplacer list'"
+  # Una pantalla por línea, sin comillas.
+  echo "$line" | grep -oE '"[^"]+"' | tr -d '"' > "$(profile_path "$name").tmp"
+  [ -s "$(profile_path "$name").tmp" ] || { rm -f "$(profile_path "$name").tmp"; die "no encontré pantallas en la salida"; }
+  mv "$(profile_path "$name").tmp" "$(profile_path "$name")"
+  echo "$name" > "$STATE_FILE"
+  echo "Perfil '$name' guardado ($(wc -l < "$(profile_path "$name")" | tr -d ' ') pantallas)."
+}
+
+cmd_apply() {
+  local name="${1:-}"; [ -n "$name" ] || die "falta el nombre del perfil"
+  valid_name "$name"; need_displayplacer
+  local file; file="$(profile_path "$name")"
+  [ -f "$file" ] || die "no existe el perfil '$name'. Perfiles: $(list_profiles | tr '\n' ' ')"
+  local args=() spec
+  while IFS= read -r spec || [ -n "$spec" ]; do
+    [ -n "$spec" ] && args+=("$spec")
+  done < "$file"
+  [ "${#args[@]}" -gt 0 ] || die "el perfil '$name' está vacío"
+  "$DISPLAYPLACER" "${args[@]}"
+  mkdir -p "$LAYOUTOSX_HOME"
+  echo "$name" > "$STATE_FILE"
+  echo "Perfil '$name' aplicado."
+}
+
+cmd_current() { [ -f "$STATE_FILE" ] && cat "$STATE_FILE" || true; }
+
+cmd_toggle() {
+  local profiles=() p current next=""
+  while IFS= read -r p; do profiles+=("$p"); done < <(ordered_profiles)
+  [ "${#profiles[@]}" -gt 0 ] || die "no hay perfiles guardados todavía"
+  current="$(cmd_current)"
+  local i
+  for ((i = 0; i < ${#profiles[@]}; i++)); do
+    if [ "${profiles[$i]}" = "$current" ]; then
+      next="${profiles[$(( (i + 1) % ${#profiles[@]} ))]}"
+      break
+    fi
+  done
+  [ -n "$next" ] || next="${profiles[0]}"
+  cmd_apply "$next"
+}
+
+cmd_list() {
+  local current p; current="$(cmd_current)"
+  while IFS= read -r p; do
+    if [ "$p" = "$current" ]; then echo "* $p"; else echo "  $p"; fi
+  done < <(list_profiles)
+}
+
+cmd_show() {
+  local name="${1:-}"; valid_name "$name"
+  local file; file="$(profile_path "$name")"
+  [ -f "$file" ] || die "no existe el perfil '$name'"
+  printf 'displayplacer'
+  while IFS= read -r spec || [ -n "$spec" ]; do printf ' "%s"' "$spec"; done < "$file"
+  printf '\n'
+}
+
+cmd_delete() {
+  local name="${1:-}"; valid_name "$name"
+  rm -f "$(profile_path "$name")"
+  [ "$(cmd_current)" = "$name" ] && rm -f "$STATE_FILE"
+  echo "Perfil '$name' borrado."
+}
+
+case "${1:-}" in
+  save)    cmd_save "${2:-}" ;;
+  apply)   cmd_apply "${2:-}" ;;
+  toggle)  cmd_toggle ;;
+  list|ls) cmd_list ;;
+  current) cmd_current ;;
+  show)    cmd_show "${2:-}" ;;
+  delete|rm) cmd_delete "${2:-}" ;;
+  ""|-h|--help|help) usage ;;
+  *) usage; exit 1 ;;
+esac
